@@ -47,9 +47,9 @@ function paginate(p:Project,pages:Slide[]):Slide[]{
 /** Retain the complete source; headings, bullets and paired columns are display formatting. */
 export function createAsIsSlides(p:Project,seed?:Slide):Project{
  if(!p.source.trim())throw Error('Paste or upload content first.');
- const base={...blankSlide(seed&&[2,3,4,5].includes(seed.templateIndex)?seed.templateIndex:p.theme.templateIndex),layout:'steps' as const,preserveSource:true,text:p.source,style:{...seed?.style,bullets:false},theme:seed?.theme?{...seed.theme}:undefined,reserve:seed?.reserve||'none' as const,reserveWidth:seed?.reserveWidth??440,workSpace:seed?.workSpace??0};
+ const base={...blankSlide(seed&&[2,3,4,5].includes(seed.templateIndex)?seed.templateIndex:p.theme.templateIndex),layout:'steps' as const,preserveSource:true,text:p.source,style:{...seed?.style,...p.sourceStyle,bullets:false},theme:seed?.theme?{...seed.theme}:undefined,reserve:seed?.reserve||'none' as const,reserveWidth:seed?.reserveWidth??440,workSpace:seed?.workSpace??0};
  const first:Slide={...base,asIsFlow:{id:base.id,text:p.source,start:0,end:p.source.length,rendered:p.source}};
- return{...p,contentMode:'as-is',refinementMode:'as-is',slides:paginate(p,[first])};
+ return{...p,sourceStyle:undefined,contentMode:'as-is',refinementMode:'as-is',slides:paginate(p,[first])};
 }
 export function autoFlowAsIs(p:Project):Project{
  const slides:Slide[]=[];let changed=false;

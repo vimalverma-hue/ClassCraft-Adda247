@@ -13,7 +13,7 @@ const isTheory=(s:Slide)=>s.kind==='teaching'&&s.layout==='theory';
 const presentation=(s:Slide)=>JSON.stringify([s.style,s.theme,s.reserve,s.reserveWidth,s.workSpace,s.templateIndex,s.notes,s.image,s.images,s.textBoxes,s.edits.heading]);
 
 export function prepareTheoryLanguageProject(p:Project,_templates:TemplateSet,input:'slides'|'source',mode:TheoryMode='theory-bullets'){
- if(input==='source')return ensureClassSlides({...p,contentMode:mode,slides:createTheorySlides(p,mode,p.slides.find(isTheory)).slides},p);
+ if(input==='source')return ensureClassSlides({...p,contentMode:mode,sourceStyle:undefined,slides:createTheorySlides(p,mode,p.slides.find(isTheory)).slides},p);
  const slides=p.slides.filter(isTheory);
  if(!slides.length)throw Error('No theory slides found. Choose pasted content or create theory slides first.');
  if(slides.some(s=>s.locked||s.lockedElements.some(k=>k==='body'||k.startsWith('theory-'))))throw Error('Unlock the theory slides and their text before converting languages.');

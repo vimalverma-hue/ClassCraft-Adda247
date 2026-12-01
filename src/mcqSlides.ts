@@ -24,12 +24,12 @@ export function createMCQDeck(p:Project,templates:TemplateSet,seed?:Slide,withPa
   nextNumber=Number(number)+1;
   const question=/^\s*Q(?:uestion)?\.?\s*\d/i.test(q.question)?q.question:'Q.'+number+' '+q.question.replace(questionPrefix,'').trimStart();
   q={...q,question,text:question+'\n'+q.options.map(o=>o.label+' '+o.text).join('\n')};
-  const s:Slide={...blankSlide(seed&&[2,3,4,5].includes(seed.templateIndex)?seed.templateIndex:p.theme.templateIndex),layout:'mcq',mcqOnly:true,name:q.question.replace(/\s+/g,' ').slice(0,65),text:q.text,blocks:[{id:q.id,kind:'question',text:q.text,answer:q.answerText,group:0}],sourceIds:[q.id],notes:'',correctOption:q.correctOption,answerReveal:q.correctOption!==undefined,answerOrigin:q.correctOption!==undefined?'source':undefined,answerWarning:q.answerWarning,answerColor:answerColour(seed?.answerColor),style:{...seed?.style},theme:seed?.theme?{...seed.theme}:undefined,optionsMode:seed?.optionsMode||'auto',reserve:seed?.reserve||'none',reserveWidth:seed?.reserveWidth??440,workSpace:seed?.workSpace??0};
+  const s:Slide={...blankSlide(seed&&[2,3,4,5].includes(seed.templateIndex)?seed.templateIndex:p.theme.templateIndex),layout:'mcq',mcqOnly:true,name:q.question.replace(/\s+/g,' ').slice(0,65),text:q.text,blocks:[{id:q.id,kind:'question',text:q.text,answer:q.answerText,group:0}],sourceIds:[q.id],notes:'',correctOption:q.correctOption,answerReveal:q.correctOption!==undefined,answerOrigin:q.correctOption!==undefined?'source':undefined,answerWarning:q.answerWarning,answerColor:answerColour(seed?.answerColor),style:{...seed?.style,...p.sourceStyle},theme:seed?.theme?{...seed.theme}:undefined,optionsMode:seed?.optionsMode||'auto',reserve:seed?.reserve||'none',reserveWidth:seed?.reserveWidth??440,workSpace:seed?.workSpace??0};
   const fitted=fitMCQSlide(p,s,templates);
   if(!q.context||withParagraphs===false)return[fitted];
   if(p.mcqPassageMode!=='before')return createPassageGroup(p,fitted,q.context,'repeat',templates);
   if(seen.has(q.context.id))return[fitted];
   seen.add(q.context.id);return createPassageGroup(p,fitted,q.context,'before',templates);
  });
- return{project:flowMCQContent({...p,contentMode:withParagraphs===true?'mcq-paragraphs' as const:'mcq-only' as const,answerMode:'questions' as const,slides},templates),analysis};
+ return{project:flowMCQContent({...p,sourceStyle:undefined,contentMode:withParagraphs===true?'mcq-paragraphs' as const:'mcq-only' as const,answerMode:'questions' as const,slides},templates),analysis};
 }

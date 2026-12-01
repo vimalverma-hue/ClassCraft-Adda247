@@ -24,7 +24,7 @@ it('adds linked boxes without affecting existing teaching layout and preserves u
 });
 it('grows text boxes for multiline text and adapts automatic text colour when the slide theme changes',()=>{
  const p=newProject(),s=blankSlide(),box=fitTextBox({...newTextBox(p,s),text:Array(8).fill('Hindi / English').join('\n'),h:60,y:900});
- expect(box.h).toBeGreaterThan(500);expect(box.y+box.h).toBeLessThanOrEqual(1080);
+ expect(box.h).toBeGreaterThan(box.size*2*1.2*8);expect(box.y+box.h).toBeLessThanOrEqual(1080);
  expect(textBoxElement(p,s,box).color).toBe('#ffffff');expect(textBoxElement(setVariant(p,'light'),s,box).color).toBe('#000000');
  expect(()=>validateTextBoxes([{...box,w:NaN}])).toThrow();expect(()=>validateTextBoxes([box,box])).toThrow();
 });

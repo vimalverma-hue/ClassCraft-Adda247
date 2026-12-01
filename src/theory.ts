@@ -15,7 +15,7 @@ import {readableColour} from './colourContrast';
 
 export type TheoryMode='theory-bullets'|'theory-paragraphs';
 export function theoryContent(s:Slide){const text=s.edits.body??s.text;return contentUnits(text,true).map((v,i)=>s.edits['theory-item-'+i]??v.trim());}
-export const THEORY_MIN_LINE_HEIGHT=1.4,THEORY_HEADING_LINE_HEIGHT=1.3,THEORY_DEFAULT_LANGUAGE_GAP=8;
+export const THEORY_MIN_LINE_HEIGHT=1.2,THEORY_HEADING_LINE_HEIGHT=1.3,THEORY_DEFAULT_LANGUAGE_GAP=8;
 const headingAfter=20;
 export const theoryLanguageGap=(p:Project,s:Slide)=>Math.max(0,Math.min(48,({...p.style,...s.style}).translationGap??THEORY_DEFAULT_LANGUAGE_GAP));
 function pairHeight(text:string,w:number,size:number,font:string,bold:boolean,lineHeight:number,gap:number,fonts:LanguageFonts&{contentPlacement?:string}={}){
@@ -144,7 +144,7 @@ function paginateFlowingTheory(p:Project,s:Slide):Slide[]{
 export function createTheorySlides(p:Project,mode:TheoryMode,seed?:Slide){return createTheoryFromBlocks(p,parseContent(p.source),mode,seed);}
 export function createTheoryFromBlocks(p:Project,raw:SourceBlock[],mode:TheoryMode,seed?:Slide){
  const out:Slide[]=[];let skipped=0,pending:SourceBlock[]=[];
- const make=(extra:Partial<Slide>):Slide=>({...blankSlide(seed&&[2,3,4,5].includes(seed.templateIndex)?seed.templateIndex:p.theme.templateIndex),style:{...seed?.style,bullets:mode==='theory-bullets'},theme:seed?.theme?{...seed.theme}:undefined,timer:seed?.timer,reserve:seed?.reserve||'none',reserveWidth:seed?.reserveWidth??440,workSpace:seed?.workSpace??0,...extra});
+ const make=(extra:Partial<Slide>):Slide=>({...blankSlide(seed&&[2,3,4,5].includes(seed.templateIndex)?seed.templateIndex:p.theme.templateIndex),style:{...seed?.style,...p.sourceStyle,bullets:mode==='theory-bullets'},theme:seed?.theme?{...seed.theme}:undefined,timer:seed?.timer,reserve:seed?.reserve||'none',reserveWidth:seed?.reserveWidth??440,workSpace:seed?.workSpace??0,...extra});
  const flush=()=>{if(!pending.length)return;let text='';for(const [i,block] of pending.entries())text+=(i?(block.group===pending[i-1].group?'\n\n':'\n\n---\n\n'):'')+block.text;
   for(const section of theorySections(text,mode==='theory-bullets')){
    const s=make({layout:'theory',theory:{title:section.title},name:section.title||'Theory notes',text:section.items.join('\n\n'),sourceIds:pending.map(b=>b.id),blocks:[...pending]});out.push(...paginateTheory(p,s));

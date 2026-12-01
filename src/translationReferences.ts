@@ -6,14 +6,30 @@ const digit=(n:string)=>'['+digitSets.map(set=>set[Number(n)]).join('')+']';
 const digits=(text:string)=>text.replace(/[०-९٠-٩۰-۹]/g,c=>String(digitSets.find(set=>set.includes(c))!.indexOf(c)));
 const separator='[\\s\\u200b-\\u200d_–—-]*';
 const letterNames:Record<string,string[]>={A:['ए','ऐ'],B:['बी'],C:['सी'],D:['डी'],E:['ई'],F:['एफ़','एफ'],G:['जी'],H:['एच'],I:['आई'],J:['जे'],K:['के'],L:['एल'],M:['एम'],N:['एन'],O:['ओ'],P:['पी'],Q:['क्यू'],R:['आर'],S:['एस'],T:['टी'],U:['यू'],V:['वी'],W:['डब्ल्यू','डबल यू'],X:['एक्स'],Y:['वाय','वाई'],Z:['ज़ेड','जेड','ज़ी']};
-function restoreNatural(text:string,values:string[],source:string){
+const articleNoun=/^\s+(?:person|man|woman|number|word|sentence|student|teacher|train|car|book|triangle|circle|square|bag|box|machine|shop|certain|few|total|pair|group|set|table|floor|row|column|minimum|maximum)\b/i;
+function isReference(token:string,source:string,offset:number,language:Language){
+ const before=source.slice(0,offset),after=source.slice(offset+token.length);
+ if(token.length>3)return /["'“‘]$/.test(before)&&/^["'”’]/.test(after);
+ if(language==='en'){
+  const labelled=/(?:flat|floor|option|column|statement|letter|person|named|called|variable)\s*$/i.test(before);
+  if(token==='A'&&!labelled&&articleNoun.test(after))return false;
+  // I is also a person's name / Roman numeral in reasoning questions. Only
+  // an English first-person construction is a pronoun, never a Hindi reference.
+  if(token==='I'&&!labelled&&/^(?:['’](?:m|ve|ll|d)\b|\s+(?:am|was|have|had|will|would|shall|should|can|could|do|did|think|believe|know|want|need|like|love|live|sit|stand|go|went)\b)/i.test(after))return false;
+ }
+ return true;
+}
+function references(source:string,language:Language){
+ return [...source.matchAll(/(?<![\p{L}\p{N}])([A-Z]+)(?![\p{L}\p{N}])/gu)].filter(m=>isReference(m[0],source,m.index!,language));
+}
+function restoreNatural(text:string,values:string[],source:string,to:Language){
  const replacements:{start:number;end:number;letter:string}[]=[];
  for(const letter of new Set(values)){
-  // Hindi spellings also occur as ordinary words (notably के). Use them only
-  // when the entire reference count is exact; otherwise use literal segments.
-  const aliases=[letter,...(letter==='K'?[]:letterNames[letter]||[])],pattern='(?<![\\p{L}\\p{N}_])(?:'+aliases.join('|')+')(?![\\p{L}\\p{N}_])',matches=[...text.matchAll(new RegExp(pattern,'gu'))];
+  // Hindi के is grammar as well as the spoken name of K; never guess that one.
+  const aliases=[letter,...(to==='hi'&&letter!=='K'?letterNames[letter]||[]:[])],pattern='(?<![\\p{L}\\p{N}])(?:'+aliases.join('|')+')(?![\\p{L}\\p{N}])';
+  const matches=[...text.matchAll(new RegExp(pattern,'gu'))].filter(m=>m[0]!==letter||isReference(letter,text,m.index!,to));
   if(matches.length!==values.filter(v=>v===letter).length)return;
-  if((letterNames[letter]||[]).some(alias=>source.includes(alias)))return;
+  if(to==='hi'&&aliases.slice(1).some(alias=>new RegExp('(?<![\\p{L}\\p{N}])'+alias+'(?![\\p{L}\\p{N}])','u').test(source)))return;
   replacements.push(...matches.map(m=>({start:m.index!,end:m.index!+m[0].length,letter})));
  }
  return replacements.sort((a,b)=>b.start-a.start).reduce((s,r)=>s.slice(0,r.start)+r.letter+s.slice(r.end),text);
@@ -39,13 +55,11 @@ export async function translateWithReferences(text:string,from:Language,to:Langu
  return output.join('');
 }
 async function translateReferenceText(text:string,from:Language,to:Language,translate:TranslateText,signal?:AbortSignal){
- const values:string[]=[];
- const masked=text.replace(/(?<![\p{L}\p{N}_])([A-Z])(?![\p{L}\p{N}_])/gu,(letter:string,_:string,offset:number)=>{
-  // English articles/pronouns are words; Flat A, person B, and (C) are identifiers.
-  if(letter==='I'&&!/(?:flat|floor|option|column|statement|फ्लैट|विकल्प)\s*$/i.test(text.slice(0,offset)))return letter;
-  if(letter==='A'&&/^\s+(?:person|man|woman|number|word|sentence|student|teacher|train|car|book|triangle|circle|square|bag|box|machine|shop|certain)\b/i.test(text.slice(offset+1)))return letter;
-  const token=`ZXQREF${values.length}QXZ`;values.push(letter);return token;
- });
+ const refs=references(text,from),values=refs.map(m=>m[0]);
+ // Pure labels, letter combinations and inequalities need no translation at all.
+ const prose=refs.reduceRight((s,m)=>s.slice(0,m.index!)+s.slice(m.index!+m[0].length),text);
+ if(values.length&&!/[\p{L}]/u.test(prose))return text;
+ const masked=refs.reduceRight((s,m,i)=>s.slice(0,m.index!)+`ZXQREF${i}QXZ`+s.slice(m.index!+m[0].length),text);
  signal?.throwIfAborted();const translated=await translate(masked,from,to);signal?.throwIfAborted();
  if(!values.length)return translated;
  const markers=values.map((_,i)=>`ZXQREF${i}QXZ`),restored=restore(translated,markers,values);if(restored!==undefined)return restored;
@@ -60,20 +74,14 @@ async function translateReferenceText(text:string,from:Language,to:Language,tran
  // Browser translators often pronounce placeholders, but handle real Flat A / B
  // naturally. Restore those literal letter names in the translated word order.
  const natural=await translate(text,from,to);signal?.throwIfAborted();
- const literal=restoreNatural(natural,values,text);if(literal!==undefined)return literal;
- // Last resort: never send identifiers through the model. Translate the prose
- // between them and reinsert the untouched Latin letters at explicit boundaries.
- const parts=masked.split(/ZXQREF(\d+)QXZ/g),translatedParts:string[]=[];
- for(let i=0;i<parts.length;i++){
-  signal?.throwIfAborted();if(i%2){translatedParts.push(values[Number(parts[i])]);continue;}
-  const part=parts[i];if(!/[\p{L}]/u.test(part)){translatedParts.push(part);continue;}
-  const core=part.trim(),value=(await translate(core,from,to)).trim();signal?.throwIfAborted();
-  if(!value||value===core+' '+core||/ZXQREF|97\d{5}/.test(value))break;
-  // A service repeating a whole sentence for a fragment is not a safe fallback.
-  const introduced=[...new Set(values)].some(letter=>new RegExp('(?<![\\p{L}\\p{N}_])'+letter+'(?![\\p{L}\\p{N}_])','u').test(value)&&!core.includes(letter));
-  if(introduced)break;
-  translatedParts.push((part.match(/^\s*/)?.[0]||'')+value+(part.match(/\s*$/)?.[0]||''));
+ const literal=restoreNatural(natural,values,text,to);if(literal!==undefined)return literal;
+ // Retry complete sentences, never isolated prose fragments: fragments can turn
+ // Hindi grammatical words (के) into K and break the meaning of a relation.
+ const sentences=text.split(/((?<=[।!?])\s+|(?<=[a-z\u0900-\u097f]\.)\s+)/u);
+ if(sentences.filter(part=>part.trim()).length>1){
+  const output:string[]=[];
+  for(const part of sentences){signal?.throwIfAborted();output.push(part.trim()?await translateReferenceText(part,from,to,translate,signal):part);}
+  return output.join('');
  }
- if(translatedParts.length===parts.length)return translatedParts.join('');
  throw Error('Translation could not preserve a letter reference. Choose another translation method; existing slides are unchanged.');
 }

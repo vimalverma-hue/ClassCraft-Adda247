@@ -60,7 +60,7 @@ it('exports Mangal and Aptos bold faces and matching compact option spacing in e
   expect(text.length).toBeGreaterThan(0);
   expect(text[0].getElementsByTagNameNS('*','latin')[0].getAttribute('typeface')).toBe('Mangal');
   expect([...text[0].getElementsByTagNameNS('*','rPr')].every(n=>n.getAttribute('b')==='1')).toBe(true);
-  expect(text[0].getElementsByTagNameNS('*','spcPts')[0].getAttribute('val')).toBe('2880');
+  expect(text[0].getElementsByTagNameNS('*','spcPts')[0].getAttribute('val')).toBe(String(p.style.optionSize*1.2*100));
   const aptosDoc=new JSDOM(await zip.file('ppt/slides/slide3.xml')!.async('string'),{contentType:'text/xml'}).window.document;
   const aptosOptions=[...aptosDoc.getElementsByTagNameNS('*','sp')].filter(n=>n.textContent?.includes('Zulu'));
   expect(aptosOptions.length).toBeGreaterThan(0);

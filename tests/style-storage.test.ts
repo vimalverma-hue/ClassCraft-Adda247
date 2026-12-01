@@ -14,7 +14,7 @@ it('persists styles independently of the current project and restores the defaul
  const next=await createProjectWithDefault();expect(next.theme.headerText).toBe('SSC | हिंदी');expect(next.style.size).toBe(32);expect(next.style.questionGap).toBe(62);expect(next.slides.every(s=>s.style.questionGap===62)).toBe(true);expect(next.slides).toHaveLength(7);
  next.slides[0].correctOption=2;next.slides[0].answerReveal=true;await saveProject(next);
  const restored=await restoreProject();expect(restored?.theme.headerText).toBe(next.theme.headerText);expect(restored?.slides[0].correctOption).toBe(2);
- await saveStyleLibrary([preset],'');expect((await createProjectWithDefault()).style.size).toBe(26);
+ await saveStyleLibrary([preset],'');expect((await createProjectWithDefault()).style.size).toBe(20);
 });
 it('rejects invalid font data in project and style assets before registering CSS',()=>{
  const invalid={family:'Kokila',weight:700,name:'bad.ttf',data:'data:font/ttf;base64,ABC);color:red'};

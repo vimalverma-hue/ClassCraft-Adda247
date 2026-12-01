@@ -19,7 +19,7 @@ const withoutPassage=(s:Slide):Slide=>{const edits={...s.edits};delete edits.pas
 const newPage=(q:Slide):Slide=>({...blankSlide(q.templateIndex),layout:'steps',name:'Passage',style:{...q.style,bullets:false},theme:q.theme?{...q.theme}:undefined,reserve:q.reserve,reserveWidth:q.reserveWidth,workSpace:q.workSpace});
 function signature(p:Project,page:Slide,q:Slide,pages:Slide[]=[page]){
  const bare=withoutPassage(q);
- return JSON.stringify([5,styleOf(p,page),contentFlowAreas(p,pages),pages.map(imageObstacles),styleOf(p,bare),contentGeometry(p,bare),imageObstacles(bare),bare.text,bare.blocks,bare.edits,bare.optionsMode]);
+ return JSON.stringify([6,styleOf(p,page),contentFlowAreas(p,pages),pages.map(imageObstacles),styleOf(p,bare),contentGeometry(p,bare),imageObstacles(bare),bare.text,bare.blocks,bare.edits,bare.optionsMode]);
 }
 
 /** Re-use slide objects and retain added objects when continuation pages disappear. */
@@ -76,7 +76,7 @@ function renderGroup(p:Project,members:Slide[],templates:TemplateSet):Slide[]{
  const pictureMap=new Map<string,NonNullable<Slide['images']>[number]>();for(const page of members)for(const image of imagesWithAnchors(p,page).filter(image=>image.wrapText)){if(!pictureMap.has(image.id))pictureMap.set(image.id,{...image,contentAnchor:image.contentAnchor||(page.passageFlow?.role==='passage'?page.text:page.mcqContext?.text||'').trim().split(/\s+/).slice(0,6).join(' ')});}const pictures=[...pictureMap.values()],placed=new Set<string>();
  const normalized=(value:string)=>value.replace(/\s+/g,' ').toLowerCase(),relevant=(value:string)=>pictures.filter(image=>{const needle=normalized(image.contentAnchor||'').split(' ').slice(0,5).join(' ');return !needle||normalized(value).includes(needle);});
  const pageAt=(i:number,value:string)=>arrangeImportedImages(p,{...(pages[i]||{...base,edits:{},passageFlow:undefined}),images:[...((pages[i]||base).images||[]).filter(image=>!image.wrapText),...relevant(value)]});
- let parts=context.text.trim()?splitFittingText(context.text,(text,i)=>{const page=pageAt(i,text),g=contentGeometry(p,page);return wrapImageText({id:'body',kind:'text',...g,...st,text},imageObstacles(page),g.y+g.h-4).end===text.length;}):[];
+ let parts=context.text.trim()?splitFittingText(context.text,(text,i)=>{const page=pageAt(i,text),g=contentGeometry(p,page);const obstacles=imageObstacles(page);return obstacles.length?wrapImageText({id:'body',kind:'text',...g,...st,text},obstacles,g.y+g.h-4).end===text.length:wrap(text.trim(),g.w,st.size,st.font,st.bold,st).length*st.size*2*st.lineHeight<=g.h-4;}):[];
  if(st.contentPlacement==='side-by-side'&&cached?.hi&&cached.en){
   const render=(hi:string,en:string)=>(st.questionLanguageOrder==='en-first'?[en,hi]:[hi,en]).filter(Boolean).join('\n\n');
   const aligned=splitAlignedPair(cached.hi,cached.en,(hi,en,i)=>{const page=pageAt(i,hi+' '+en),trial={...page,pairedColumns:true,layout:'steps' as const,text:render(hi,en),edits:{},passageFlow:undefined};return !resolveSlide(p,trial,templates,0).warnings.some(w=>/overflow|exceed/i.test(w));});

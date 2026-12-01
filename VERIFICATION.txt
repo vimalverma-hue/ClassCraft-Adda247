@@ -1,8 +1,14 @@
-ClassCraft Adda247 — latest feature sync, 1 December 2026
-Source baseline: 06c516f3071aced40d531ac747282897e446bb65
-Vercel production build: passed (TypeScript 5.9.3 / Node 24).
-Automated regression suite: 80 files, 532 tests passed.
-Includes real Node ESM API route loading tests.
-Browser checks: direct As-is creation; paired bilingual side-by-side content; integrated language order; inline editing/move/resize controls; Create Teaching Space copy retaining only the left content; All Paragraphs action visible.
+ClassCraft Adda247 — conversion and typography fix, 1 December 2026
+Latest feature baseline: 874fc1d96226efd0f003a8f77b52f03575d41c66
+Production build: passed (TypeScript 5.9.3 / Node 24).
+Automated regression suite: 81 files, 549 tests passed.
+Actual on-device browser translator: all 322 unique Hindi fields from the supplied 100-question source completed without the letter-reference error.
+Additional native checks: 10 Hindi/English cases preserved Latin identifiers, I, quoted words, letter pairs, inequalities and paragraph boundaries.
+Reference protection is not a guarantee of linguistic accuracy; translation review remains available.
+Browser paste check: changed the previous slide to Mangal/30 pt, pasted a new MCQ, then confirmed Kokila Bold, body/options 20 pt and line spacing 1.2.
+Editable PPTX regression: Kokila Bold, 20 pt and matching line spacing verified in exported text shapes.
+New-content typography applies to MCQ, theory and as-is generation without restyling existing slides before creation.
+Passage pagination now uses the same text wrapping as the preview when there are no wrapping images.
+All prior editor features retained; no language-download feature added.
 Runtime assets (OCR, readers, emoji) generated from pinned dependencies at build.
-Credentials, local projects, caches and original hosting metadata excluded.
+Credentials, local projects, debug content, caches and original hosting metadata excluded.

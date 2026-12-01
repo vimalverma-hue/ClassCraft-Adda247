@@ -35,7 +35,7 @@ it('packs more than six short bullet points when the measured space allows it',(
 });
 
 it('uses remaining slide space for long prose and preserves every word at the selected font size',()=>{
- const p=newProject(),long=Array.from({length:110},(_,i)=>'detail'+i).join(' ')+'.';
+ const p=newProject(),long=Array.from({length:220},(_,i)=>'detail'+i).join(' ')+'.';
  p.source='# Lesson\n\nA short introductory point.\n\n'+long;
  const slides=createTheorySlides(p,'theory-paragraphs').slides;
  expect(slides.length).toBeGreaterThan(1);expect(slides[0].text).toContain('detail0');

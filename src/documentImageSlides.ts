@@ -1,10 +1,10 @@
 import {arrangeImportedImages} from './importedImageLayout';
-import {blankSlide,uid,type Project,type Slide,type TemplateSet} from './model';
+import {blankSlide,uid,defaultContentTypography,type Project,type Slide,type TemplateSet} from './model';
 import type {ImportedImage,DocumentImageRef} from './documentImages';
 import {fixedSlot} from './classSlides';
 export function importDocumentContent(p:Project,text:string,append:boolean,images:ImportedImage[]=[]):Project{
  const refs:DocumentImageRef[]=images.map(i=>({id:uid(),assetId:i.asset.id,anchor:i.anchor,sourceName:i.sourceName,page:i.page}));
- return{...p,source:append&&p.source.trim()&&text.trim()?p.source+'\n\n---\n\n'+text:append?p.source+text:text,documentImages:[...(append?p.documentImages||[]:[]),...refs],assets:{...p.assets,...Object.fromEntries(images.map(i=>[i.asset.id,i.asset]))}};
+ return{...p,sourceStyle:{...defaultContentTypography},source:append&&p.source.trim()&&text.trim()?p.source+'\n\n---\n\n'+text:append?p.source+text:text,documentImages:[...(append?p.documentImages||[]:[]),...refs],assets:{...p.assets,...Object.fromEntries(images.map(i=>[i.asset.id,i.asset]))}};
 }
 const normalized=(text:string)=>text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 function score(anchor:string,s:Slide){

@@ -38,7 +38,7 @@ it('keeps Hindi clusters intact and assigns Latin labels/numbers separately with
  expect(regular.find(r=>r.font==='Mangal')?.bold).toBe(true);expect(regular.find(r=>r.font==='Noto Sans')?.bold).toBe(false);
 });
 it('uses the selected font metrics for wrapping, automatic box width and answer highlights',()=>{
- const p=sample(),text='दिल्ली / Delhi';
+ const p=sample(),text='दिल्ली / Delhi';p.style.size=26;
  const expected=languageFontRuns(text,p.style.font,false,fonts).reduce((sum,r)=>sum+measure(r.text,26,r.font,r.bold),0);
  expect(measure(text,26,p.style.font,false,fonts)).toBeCloseTo(expected);
  for(const line of wrap((text+' ').repeat(10),420,26,p.style.font,false,fonts))expect(measure(line,26,p.style.font,false,fonts)).toBeLessThanOrEqual(421);
