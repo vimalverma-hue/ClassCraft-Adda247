@@ -1,0 +1,3 @@
+Emoji artwork: Twemoji contributors. https://github.com/jdecked/twemoji
+Graphics licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Original SVG artwork bundled locally; scaled and rasterized for PowerPoint.

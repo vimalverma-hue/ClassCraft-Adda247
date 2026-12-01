@@ -1,6 +1,6 @@
+import {paragraphRunLines} from './paragraphLayout';
 import type {Element,FontAsset} from './model';
 import {hasLanguageFonts} from './languageFonts';
-import {highlightedRuns} from './textHighlight';
 import {keywordMetrics} from './keywordPadding';
 
 type FontLine={ascent:number;descent:number;gap:number};
@@ -33,20 +33,19 @@ export function keywordBackgrounds(e:Element,kokila?:FontAsset):KeywordBackgroun
  // Office puts any extra leading above the first line, and scales the line cell
  // when exact spacing is tighter than the font's natural typographic height.
  const baseline=lineHeight-lower*Math.min(1,lineHeight/natural);
- const lines:ReturnType<typeof highlightedRuns>[]=[[]];
- for(const run of highlightedRuns(e))run.text.split('\n').forEach((text,index)=>{if(index)lines.push([]);if(text)lines.at(-1)!.push({...run,text});});
+ const lines=paragraphRunLines(e);
  const boxes:KeywordBackground[]=[];
- lines.forEach((runs,index)=>{
+ lines.forEach(({runs,spacing},index)=>{
   const parts=runs.map(run=>({run,metrics:keywordMetrics(run.text,run.font||font,size,run.bold??e.bold??false)}));
   const faces=parts.map(({run,metrics:m})=>(run.font==='Kokila'?customFontLine(kokila):undefined)||bundled[run.font||font]||{ascent:m.fontAscent/pixels,descent:m.fontDescent/pixels,gap:0});
   const mixedNatural=faces.length?Math.max(...faces.map(f=>(f.ascent+f.descent+f.gap)*pixels)):natural;
   const mixedLower=faces.length?Math.max(...faces.map(f=>(f.descent+f.gap/2)*pixels)):lower;
   const lineBaseline=hasLanguageFonts(e)?lineHeight-mixedLower*Math.min(1,lineHeight/mixedNatural):baseline;
   const width=parts.reduce((sum,part)=>sum+part.metrics.width,0);
-  let x=e.x+(e.w-width)*(e.align==='center'?.5:e.align==='right'?1:0);
+  let x=e.x+(index?e.questionInset||0:0)+(e.w-width)*(e.align==='center'?.5:e.align==='right'?1:0);
   for(const {run,metrics:m} of parts){
-   if(run.highlight&&run.text.trim())boxes.push({x:x-m.side,y:e.y+lineBaseline+index*lineHeight-m.ascent-m.pad,w:m.width+2*m.side,h:m.ascent+m.descent+2*m.pad,color:run.highlight});
-   x+=m.width;
+   if(run.highlight&&run.text.trim())boxes.push({x:x-m.side,y:e.y+lineBaseline+index*lineHeight-m.ascent-m.pad,w:m.width+(run.text.match(/ /g)||[]).length*spacing+2*m.side,h:m.ascent+m.descent+2*m.pad,color:run.highlight});
+   x+=m.width+(run.text.match(/ /g)||[]).length*spacing;
   }
  });
  return boxes;

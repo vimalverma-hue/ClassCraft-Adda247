@@ -34,4 +34,4 @@ export function languageFontRuns(text:string,font:string,bold:boolean,value:Lang
  }
  return result;
 }
-export function editingFontStack(font:string,value:LanguageFonts){return hasLanguageFonts(value)?`"${value.englishFont||font}","${value.hindiFont||font}","Noto Sans Devanagari","Noto Sans",sans-serif`:`"${font}","Noto Sans",sans-serif`;}
+export function editingFontStack(font:string,value:LanguageFonts){return hasLanguageFonts(value)?`"${value.englishFont||font}","${value.hindiFont||font}","Noto Sans Devanagari","Noto Sans","Noto Color Emoji","Segoe UI Emoji",sans-serif`:`"${font}","Noto Sans","Noto Color Emoji","Segoe UI Emoji",sans-serif`;}

@@ -25,7 +25,7 @@ export function changeSlideImage(p:Project,selected:string,all:boolean,id:string
   if(!(bulk?!fixedSlot(s):s.id===selected)||!slideImages(s).some(layer=>layer.id===id))return s;
   const placement=value?(fixedSlot(s)==='thumbnail'?thumbnailImage():normalizeImage(value)):undefined;
   if(id==='content-image')return{...s,image:placement?s.image:undefined,imagePlacement:placement,manual:true,...(!placement?{...forgetLayerOrder(s,id),lockedElements:s.lockedElements.filter(key=>key!==id)}:{})};
-  return{...s,images:placement?s.images!.map(layer=>layer.id===id?{...layer,placement}:layer):s.images!.filter(layer=>layer.id!==id),manual:true,...(!placement?{...forgetLayerOrder(s,id),lockedElements:s.lockedElements.filter(key=>key!==id)}:{})};
+  return{...s,images:placement?s.images!.map(layer=>layer.id===id?{...layer,placement,autoPlacement:false}:layer):s.images!.filter(layer=>layer.id!==id),manual:true,...(!placement?{...forgetLayerOrder(s,id),lockedElements:s.lockedElements.filter(key=>key!==id)}:{})};
  })};
 }
 export function validateSlideImages(value:unknown):asserts value is SlideImage[]|undefined{

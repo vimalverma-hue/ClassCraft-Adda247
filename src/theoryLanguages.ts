@@ -10,7 +10,7 @@ const title=(s:Slide)=>s.edits['theory-title']??s.theory?.title??'';
 const pair=(text:string)=>/^\$\$?.+\$\$?$/.test(text)?{hi:text,en:text}:languagePair(text);
 const visible=(s:Slide)=>[title(s),...theoryContent(s)].filter(Boolean).join('\n\n');
 const isTheory=(s:Slide)=>s.kind==='teaching'&&s.layout==='theory';
-const presentation=(s:Slide)=>JSON.stringify([s.style,s.theme,s.reserve,s.reserveWidth,s.workSpace,s.templateIndex,s.notes,s.image,s.edits.heading]);
+const presentation=(s:Slide)=>JSON.stringify([s.style,s.theme,s.reserve,s.reserveWidth,s.workSpace,s.templateIndex,s.notes,s.image,s.images,s.textBoxes,s.edits.heading]);
 
 export function prepareTheoryLanguageProject(p:Project,_templates:TemplateSet,input:'slides'|'source',mode:TheoryMode='theory-bullets'){
  if(input==='source')return ensureClassSlides({...p,contentMode:mode,slides:createTheorySlides(p,mode,p.slides.find(isTheory)).slides},p);
@@ -24,7 +24,7 @@ export function theoryLanguageEntries(p:Project):TheoryLanguageEntry[]{
  for(let i=0;i<p.slides.length;i++){
   const s=p.slides[i];if(!isTheory(s))continue;
   const cache=s.theoryLanguages,parts=cache?p.slides.slice(i,i+cache.partCount):[];
-  const reusable=cache?.partIndex===0&&cache.data&&parts.length===cache.partCount&&parts.every((part,j)=>{const c=part.theoryLanguages;return isTheory(part)&&presentation(part)===presentation(s)&&c?.groupId===cache.groupId&&c.partIndex===j&&title(part)===c.renderedTitle&&JSON.stringify(theoryContent(part))===JSON.stringify(c.renderedItems);});
+  const reusable=cache?.partIndex===0&&cache.data&&parts.length===cache.partCount&&parts.every((part,j)=>{const c=part.theoryLanguages;return isTheory(part)&&(part.theoryFlow?.id===s.theoryFlow?.id&&!!s.theoryFlow||presentation(part)===presentation(s))&&c?.groupId===cache.groupId&&c.partIndex===j&&title(part)===c.renderedTitle&&JSON.stringify(theoryContent(part))===JSON.stringify(c.renderedItems);});
   if(reusable){entries.push({slideId:s.id,slideIds:parts.map(part=>part.id),before:parts.map(visible).join('\n\n'),data:structuredClone(cache!.data!)});i+=parts.length-1;}
   else entries.push({slideId:s.id,slideIds:[s.id],before:visible(s),data:{title:title(s)?pair(title(s)):undefined,items:theoryContent(s).map(pair)}});
  }

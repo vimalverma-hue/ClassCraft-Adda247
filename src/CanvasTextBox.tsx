@@ -1,3 +1,6 @@
+import {EmojiText} from './EmojiText';
+import {highlightedRuns} from './textHighlight';
+import {fontStack} from './emoji';
 import {languageFontRuns,hasLanguageFonts,editingFontStack} from './languageFonts';
 import {useLayoutEffect,useRef,useState,type PointerEvent,type CSSProperties} from 'react';
 import {Move,Check,Trash2} from 'lucide-react';
@@ -33,7 +36,7 @@ export function CanvasTextBox({element,scale=1,editable=false,selected=false,onS
    onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()}
    onChange={event=>{onChange?.(box.id,{text:event.target.value},!historyStarted.current);historyStarted.current=true;}}
    onBlur={stopEditing} onKeyDown={event=>{event.stopPropagation();if(event.key==='Escape'&&!event.nativeEvent.isComposing){event.preventDefault();stopEditing();frame.current?.focus();}}}
-  />:<div data-element={element.id} style={{...textStyle,position:'absolute',left:8,top:8,width:value.w-16,height:value.h-16,cursor:canEdit?'text':undefined}}>{hasLanguageFonts(value)?languageFontRuns(element.lines?.join('\n')||element.text||'',value.font,value.bold,value).map((run,i)=><span key={i} style={{fontFamily:'"'+run.font+'","Noto Sans",sans-serif',fontWeight:run.bold?700:400}}>{run.text}</span>):element.lines?.join('\n')||element.text||''}{canEdit&&!box.text&&<span style={{opacity:.5}}>Type here…</span>}</div>}
+  />:<div data-element={element.id} style={{...textStyle,position:'absolute',left:8,top:8,width:value.w-16,height:value.h-16,cursor:canEdit?'text':undefined}}>{highlightedRuns({...element,font:value.font,bold:value.bold}).map((run,i)=><span key={i} style={{fontFamily:run.font?fontStack(run.font):undefined,fontWeight:run.bold===undefined?undefined:run.bold?700:400}}><EmojiText text={run.text}/></span>)}{canEdit&&!box.text&&<span style={{opacity:.5}}>Type here…</span>}</div>}
   {canEdit&&selected&&<>
    <div className="text-box-toolbar" style={{top:value.y>=38/scale?-34/scale:0,left:Math.min(0,1920-value.x-102/scale),transform:'scale('+1/scale+')',transformOrigin:'left top'}} onClick={event=>event.stopPropagation()}>
     <button type="button" aria-label="Move text box" title="Move text" onPointerDown={event=>begin(event,'move')}><Move size={16}/></button>

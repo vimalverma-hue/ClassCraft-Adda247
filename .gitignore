@@ -10,3 +10,5 @@ public/readers/
 .wrangler/
 .openai/
 test-output/
+
+public/emoji/

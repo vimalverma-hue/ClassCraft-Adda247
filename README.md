@@ -2,6 +2,10 @@
 
 The current ClassCraft Adda247 app, packaged for Vercel with the original light/dark Adda247 templates, bundled fonts, browser OCR, editable PowerPoint export and server-side AI routes.
 
+## Latest feature sync — 1 December 2026
+
+The full editor source now matches the latest developed version, including paired bilingual paragraphs, side-by-side placement, inline text editing and resizing, individual/all-paragraph teaching-space copies, document image import and OCR improvements, MCQ passages, translation reference preservation, emoji/table export, timers and editable PowerPoint formatting. Vercel API adapters and Node ESM compatibility are retained.
+
 ## Deploy from this ZIP
 
 1. Extract the ZIP. Open a terminal inside **ClassCraft-Adda247-Vercel** (the folder containing `package.json` and `vercel.json`). Install Node.js **24 LTS** on your computer if needed.
@@ -14,10 +18,12 @@ The current ClassCraft Adda247 app, packaged for Vercel with the original light/
 | --- | --- |
 | Framework | Vite |
 | Node.js | 24.x |
-| Install command | `npm ci` |
+| Install command | `ONNXRUNTIME_NODE_INSTALL=skip npm ci` |
 | Build command | `npm run build` |
 | Output directory | `dist/client` |
 | Fluid Compute | Enabled |
+
+The deployment skips unused native CUDA downloads; on-device AI uses the bundled browser runtime.
 
 The source ZIP is intentionally small: document reader/OCR runtimes are generated from the pinned dependencies during build. Do not upload only `dist/client`; the root `api/` files are needed for cloud AI.
 
@@ -51,6 +57,6 @@ API endpoints: `/api/health`, `/api/refinement/status`, `/api/refine`, `/api/tra
 
 ## Validation and references
 
-See `VERIFICATION.txt` for the checks performed on this package. A live Vercel deployment is not included in this delivery.
+See `VERIFICATION.txt` for the checks performed on this package. Production: https://classcraft-adda247.vercel.app/ (GitHub-connected Vercel deployment).
 
 Official guidance: [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite), [Node.js API functions](https://vercel.com/docs/functions/runtimes/node-js), [CLI deployment](https://vercel.com/docs/cli/deploying-from-cli), [environment variables](https://vercel.com/docs/environment-variables).

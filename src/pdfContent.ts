@@ -2,10 +2,27 @@ import type {ExtractedFile,Progress} from './contentFiles';
 import {MAX_PDF_PAGES,MAX_PDF_TEXT} from './pdfLimits';
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 export type PdfTextItem={str:string;transform:number[];width:number;height:number;hasEOL?:boolean};
+function orderedListMarkers(items:PdfTextItem[]){
+ // Some PDFs paint list labels after their option text. Move only isolated
+ // labels, using the visible baseline and the nearest text to their right.
+ const before=new Map<number,PdfTextItem[]>(),moved=new Set<number>();
+ for(const [i,item] of items.entries()){
+  if(!/^\s*(?:[a-h][.)]|\([a-h]\))\s*$/i.test(item.str))continue;
+  let target=-1,distance=Infinity;
+  for(let j=0;j<items.length;j++){
+   const next=items[j],gap=next.transform[4]-item.transform[4]-item.width;
+   if(j===i||!next.str.trim()||/^\s*(?:[a-h][.)]|\([a-h]\))\s*$/i.test(next.str)||gap<0||gap>Math.max(item.height,next.height,10)*4)continue;
+   if(Math.abs(next.transform[5]-item.transform[5])>Math.max(2,Math.min(item.height||10,next.height||10)*.3))continue;
+   if(gap<distance){target=j;distance=gap;}
+  }
+  if(target>=0&&target<i){before.set(target,[...(before.get(target)||[]),{...item,str:item.str.trim()+' ',hasEOL:false}]);moved.add(i);}
+ }
+ return items.flatMap((item,i)=>[...(before.get(i)||[]),...(moved.has(i)?[]:[item])]);
+}
 export function pdfLines(items:PdfTextItem[]){
  // Use PDF text-stream order, retaining deliberate line endings and visible word gaps.
  const lines:string[]=[];let line='',previous:PdfTextItem|undefined;
- for(const item of items){if(!item.str){if(item.hasEOL&&line){lines.push(line);line='';previous=undefined;}continue;}
+ for(const item of orderedListMarkers(items)){if(!item.str){if(item.hasEOL&&line){lines.push(line);line='';previous=undefined;}continue;}
   if(previous){const dy=Math.abs(item.transform[5]-previous.transform[5]),newLine=dy>Math.max(2,Math.min(item.height||10,previous.height||10)*.45);if(newLine){if(line)lines.push(line);line='';}else{const gap=item.transform[4]-(previous.transform[4]+previous.width);if(gap>Math.max(1,previous.height*.12)&&line&&!/\s$/.test(line)&&!/^\s/.test(item.str))line+=' ';}}
   line+=item.str;previous=item;if(item.hasEOL){lines.push(line);line='';previous=undefined;}
  }

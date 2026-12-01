@@ -1,3 +1,4 @@
+import {contentPairAll} from './bilingualContent';
 export type TheorySection={title:string;items:string[]};
 const bullet=/^\s*(?:[-*•▪◦]\s+|\d+[.)]\s+)/;
 const ended=(text:string)=>/[.!?।॥][”’"')\]]*$/.test(text.trim());
@@ -5,9 +6,7 @@ const words=(text:string)=>text.trim().split(/\s+/).length;
 const clean=(text:string)=>text.replace(/\*\*(.*?)\*\*/g,'$1').replace(/__(.*?)__/g,'$1');
 const language=(text:string)=>/[\u0900-\u097f]/.test(text)?'hi':/[A-Za-z]/.test(text)?'en':'';
 export function pairedTheoryText(text:string):{primary:string;secondary?:string}{
- const hi=/[\u0900-\u097f]/,en=/[A-Za-z]/;
- for(const m of text.matchAll(/\n+|\s+\/\s+/g)){const a=text.slice(0,m.index).trim(),b=text.slice(m.index!+m[0].length).trim();if(hi.test(a)&&!hi.test(b)&&en.test(b))return{primary:a,secondary:b};if(hi.test(b)&&!hi.test(a)&&en.test(a))return{primary:b,secondary:a};}
- return{primary:text.trim()};
+ const pair=contentPairAll(text);return pair?{primary:pair.hi,secondary:pair.en}:{primary:text.trim()};
 }
 const titleKey=(text:string)=>clean(text).replace(/\s*(?:\(?cont(?:inued|d)?\.?\)?|\(?जारी\)?)\s*$/i,'').replace(/[\s:：]+/g,' ').trim().toLowerCase();
 const shortTitle=(text:string)=>text.length<=90&&words(text)<=10&&!ended(text)&&!bullet.test(text)&&!/[\t$]/.test(text)&&/[A-Za-z\u0900-\u097f]/.test(text)&&!/(?:\b(?:a|an|the|and|of|in|on|at|for|with|to|is|are|was|were|has|have)|(?:का|के|की|में|से|पर|और|तथा|लिए|को))\s*$/i.test(text);
@@ -33,7 +32,8 @@ export function theorySections(text:string,bullets:boolean):TheorySection[]{
  };
  for(let i=0;i<lines.length;i++){
   const line=lines[i],value=line.text,next=lines[i+1]?.text||'',after=lines[i+2]?.text||'';
-  const explicit=/^#{1,6}\s+(.+)$/.exec(value)||/^\*\*(.+)\*\*\s*$/.exec(value);
+  const boldTitle=/^\*\*(.+)\*\*\s*$/.exec(value);
+  const explicit=/^#{1,6}\s+(.+)$/.exec(value)||(boldTitle&&shortTitle(boldTitle[1])?boldTitle:null);
   if(explicit){heading(explicit[1]);continue;}
   const canStart=(line.blank||line.page)&&(!paragraph||ended(paragraph));
   const bilingualHeading=shortTitle(value)&&shortTitle(next)&&language(value)&&language(next)&&language(value)!==language(next)&&bodyLike(after);

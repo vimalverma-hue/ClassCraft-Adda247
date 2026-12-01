@@ -34,6 +34,27 @@ async function selectText(element:HTMLElement,text:string){
 async function pointer(element:HTMLElement,type:string,x:number,y:number){await act(async()=>{const event=new MouseEvent(type,{bubbles:true,cancelable:true,button:0,clientX:x,clientY:y});Object.defineProperty(event,'pointerId',{value:7});element.dispatchEvent(event);});}
 const clock=(host:HTMLElement)=>host.querySelector('.preview-frame [aria-label="Move timer"]') as HTMLElement;
 
+it('moves and resizes selected slide text directly, commits only on release and supports undo/reset',async()=>{
+ const c=await mount();try{
+  const question=()=>c.host.querySelector('.preview-frame [data-element="question"]') as HTMLElement,controls=()=>c.host.querySelector('.preview-frame [data-text-transform="question"]') as HTMLElement;
+  await act(async()=>question().click());expect(question().getAttribute('contenteditable')).toBe('true');expect(controls()).not.toBeNull();expect(c.host.querySelector('[role="dialog"]')).toBeNull();
+  await act(async()=>vi.advanceTimersByTimeAsync(500));const before=state.saved.at(-1)!,other=c.host.querySelector('.preview-frame [data-element="option-0"]')!.getAttribute('style');
+  await pointer(controls().querySelector('[aria-label="Move selected text"]') as HTMLElement,'pointerdown',100,100);await pointer(controls(),'pointermove',140,120);
+  expect(parseFloat(question().style.left)).toBe(180);expect(state.saved.at(-1)).toBe(before);expect(c.host.querySelector('.preview-frame [data-element="option-0"]')!.getAttribute('style')).toBe(other);
+  await pointer(controls(),'pointerup',140,120);await act(async()=>vi.advanceTimersByTimeAsync(500));expect(state.saved.at(-1)!.slides[2].textPlacements?.question).toMatchObject({dx:100,dy:50,scale:1});expect(state.saved.at(-1)!.slides[2].text).toBe(before.slides[2].text);
+  const size=parseFloat(question().style.fontSize);await pointer(controls().querySelector('[aria-label="Resize selected text se"]') as HTMLElement,'pointerdown',100,100);await pointer(controls(),'pointermove',60,90);expect(parseFloat(question().style.fontSize)).toBeLessThan(size);await pointer(controls(),'pointerup',60,90);await act(async()=>vi.advanceTimersByTimeAsync(500));
+  expect(state.saved.at(-1)!.slides[2].textPlacements!.question.scale).toBeLessThan(1);await act(async()=>(c.host.querySelector('[aria-label="Undo"]') as HTMLElement).click());expect(parseFloat(question().style.fontSize)).toBe(size);
+  await act(async()=>(controls().querySelector('[aria-label="Reset text position and size"]') as HTMLElement).click());expect(question().style.left).toBe('80px');expect(parseFloat(question().style.fontSize)).toBe(size);
+ }finally{await c.close();}
+});
+it('cancels native text drags, preserves inline editing and hides handles in Present',async()=>{
+ const c=await mount();try{const q=()=>c.host.querySelector('.preview-frame [data-element="question"]') as HTMLElement;await act(async()=>q().click());const control=c.host.querySelector('.preview-frame [data-text-transform="question"]') as HTMLElement;
+  await pointer(control.querySelector('[aria-label="Move selected text"]') as HTMLElement,'pointerdown',100,100);await pointer(control,'pointermove',160,150);await pointer(control,'pointercancel',160,150);expect(q().style.left).toBe('80px');
+  await act(async()=>q().click());expect(q().getAttribute('contenteditable')).toBe('true');await act(async()=>{q().textContent='Q1. Edited question';q().dispatchEvent(new FocusEvent('focusout',{bubbles:true}));});expect(q().textContent).toContain('Edited question');
+  await act(async()=>button(c.host,'Present').click());expect(c.host.querySelector('.presentation-overlay')).not.toBeNull();expect(c.host.querySelector('.presentation-overlay [data-text-transform]')).toBeNull();
+ }finally{await c.close();}
+});
+
 it('applies answer colour using selected/all scope without copying the correct option to other slides',async()=>{
  state.project!.slides[2].correctOption=0;state.project!.slides[3].correctOption=1;
  for(const s of state.project!.slides.filter(s=>s.layout==='mcq'))s.answerReveal=true;
@@ -191,7 +212,7 @@ it('supports typed font sizes and full-width sliders with validation and selecte
   expect((await typeSize('Body font size','','blur')).value).toBe('30');
   expect((await typeSize('Body font size','50','Escape')).value).toBe('30');
   expect((await typeSize('Body font size','999')).value).toBe('64');expect((c.host.querySelector('[aria-label="Body font size"]') as HTMLInputElement).value).toBe('64');
-  expect((await typeSize('Body font size','1')).value).toBe('20');
+  expect((await typeSize('Body font size','1')).value).toBe('15');expect((await typeSize('Options font size','15')).value).toBe('15');
   await typeSize('Body font size','30');await typeSize('Options font size','28','blur');await act(async()=>vi.advanceTimersByTimeAsync(500));
   let saved=state.saved.at(-1)!;expect(saved.slides[2].style).toMatchObject({size:30,optionSize:28});expect(saved.style.titleSize).toBe(savedHeading);expect(saved.style.optionGap).toBe(14);expect(saved.slides[3].style.size).toBeUndefined();
   await act(async()=>button(c.host,'All slides').click());await typeSize('Body font size','32');await act(async()=>vi.advanceTimersByTimeAsync(500));expect(state.saved.at(-1)!.slides.every(s=>s.style.size===32)).toBe(true);
@@ -644,7 +665,7 @@ it('uses arrangement buttons with per-slide adaptive fitting and selected/all sc
   await act(async()=>[...c.host.querySelectorAll('summary')].find(e=>e.textContent==='Teaching layout')!.click());
   const group=c.host.querySelector('[role="group"][aria-label="Option arrangement"]') as HTMLElement;
   expect([...group.querySelectorAll('button')].map(b=>b.textContent)).toEqual(['Adaptive','Vertical','Two columns']);
-  expect(group.closest('.field')!.querySelector('select')).toBeNull();expect(group.querySelector('[aria-pressed="true"]')).toBeNull();
+  expect(group.closest('.field')!.querySelector('select')).toBeNull();expect(group.querySelector('[aria-pressed="true"]')?.textContent).toBe('Adaptive');
   const choose=async(label:string)=>{await act(async()=>button(group,label).click());await act(async()=>vi.advanceTimersByTimeAsync(500));expect(button(group,label).getAttribute('aria-pressed')).toBe('true');expect(group.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);};
   await choose('Adaptive');let saved=state.saved.at(-1)!;
   expect(saved.slides.every(s=>s.optionsMode==='adaptive')).toBe(true);
@@ -724,11 +745,11 @@ it('switches bilingual question and option order from Layout using selected/all 
   const options=()=>[...c.host.querySelectorAll('.preview-frame [data-element^="option-"]')].map(e=>e.textContent);
   const originalOptions=options();
   await act(async()=>section('Teaching layout').click());
-  await act(async()=>section('Language order').click());
+  await act(async()=>section('Content placement').click());
   expect(section('Teaching layout').closest('details')!.open).toBe(false);
-  expect(section('Language order').closest('details')!.open).toBe(true);
+  expect(section('Content placement').closest('details')!.open).toBe(true);
   const group=c.host.querySelector('[role="group"][aria-label="Language order"]') as HTMLElement;
-  expect([...group.querySelectorAll('button')].map(b=>b.textContent)).toEqual(['Hindi first','English first']);expect(group.closest('details')!.querySelector('select')).toBeNull();expect(group.querySelector('[aria-pressed="true"]')).toBeNull();
+  expect([...group.querySelectorAll('button')].map(b=>b.textContent)).toEqual(['Hindi first','English first']);expect(group.closest('details')!.querySelector('select')).toBeNull();expect(group.querySelector('[aria-pressed="true"]')?.textContent).toBe('Hindi first');
   const choose=async(value:string)=>{const target=button(group,value==='en-first'?'English first':'Hindi first');await act(async()=>target.click());await act(async()=>vi.advanceTimersByTimeAsync(500));expect(target.getAttribute('aria-pressed')).toBe('true');expect(group.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);};
   await choose('en-first');
   expect(question().textContent).toBe('Q.1 Capital of India?\nभारत की राजधानी');
@@ -756,7 +777,7 @@ it('switches bilingual question and option order from Layout using selected/all 
 it('switches theory headings and bullets using selected/all Language order without rewriting source',async()=>{
  for(const s of state.project!.slides.filter(s=>s.layout==='mcq')){s.layout='theory';s.theory={title:'संविधान\nConstitution'};s.text='संविधान सर्वोच्च कानून है।\nThe Constitution is the supreme law.';s.style.bullets=true;}
  const before=structuredClone(state.project!);const c=await mount();try{
-  await act(async()=>[...c.host.querySelectorAll('summary')].find(e=>e.textContent==='Language order')!.click());
+  await act(async()=>[...c.host.querySelectorAll('summary')].find(e=>e.textContent==='Content placement')!.click());
   const group=c.host.querySelector('[role="group"][aria-label="Language order"]') as HTMLElement;
   const choose=async(label:string)=>{const b=button(group,label);expect(b.disabled).toBe(false);await act(async()=>b.click());await act(async()=>vi.advanceTimersByTimeAsync(500));};
   const check=(english:boolean)=>{for(const id of ['theory-title','theory-item-0']){const hi=c.host.querySelector('.preview-frame [data-element="'+id+'"]') as HTMLElement,en=c.host.querySelector('.preview-frame [data-element="'+id+'-en"]') as HTMLElement;expect(parseFloat(en.style.top)<parseFloat(hi.style.top)).toBe(english);}};
@@ -764,5 +785,57 @@ it('switches theory headings and bullets using selected/all Language order witho
   await chooseSlide(c.host,'Second question');check(false);await act(async()=>button(c.host,'All slides').click());await choose('English first');check(true);
   await chooseSlide(c.host,'First question');check(true);await act(async()=>button(c.host,'Selected slide').click());await choose('Hindi first');check(false);
   expect(state.saved.at(-1)!.slides[3].style.questionLanguageOrder).toBe('en-first');expect(state.saved.at(-1)!.slides.map(s=>[s.text,s.theory])).toEqual(before.slides.map(s=>[s.text,s.theory]));
+ }finally{await c.close();}
+});
+
+it('switches Content placement using two buttons with selected and all-slide scope',async()=>{
+ const c=await mount();try{
+  await act(async()=>button(c.host,'Selected slide').click());
+  await act(async()=>[...c.host.querySelectorAll('summary')].find(s=>s.textContent==='Content placement')!.click());
+  const group=c.host.querySelector('[role="group"][aria-label="Content placement"]') as HTMLElement;
+  expect([...group.querySelectorAll('button')].map(b=>b.textContent)).toEqual(['Up and Down','Side by side']);
+  await act(async()=>button(group,'Side by side').click());await act(async()=>vi.advanceTimersByTimeAsync(500));
+  let saved=state.saved.at(-1)!;expect(saved.slides[2].style.contentPlacement).toBe('side-by-side');expect(saved.slides[3].style.contentPlacement).toBeUndefined();
+  expect(c.host.querySelector('.preview-frame [data-element="question-translation"]')).toBeNull();
+  expect(c.host.querySelector('.preview-frame [data-element="question"]')).not.toBeNull();
+  await act(async()=>button(c.host,'All slides').click());await act(async()=>button(group,'Up and Down').click());await act(async()=>vi.advanceTimersByTimeAsync(500));
+  saved=state.saved.at(-1)!;expect(saved.slides.every(s=>s.style.contentPlacement==='stacked')).toBe(true);
+ }finally{await c.close();}
+});
+
+it('creates teaching space from the selected paragraph immediately below, focuses it and supports undo',async()=>{
+ const p=state.project!;p.style.contentPlacement='side-by-side';p.slides[2]={...p.slides[2],layout:'theory',theory:{title:''},text:'पहला बिंदु।\nFirst point.\n\nदूसरा बिंदु।\nSecond point.'};
+ const c=await mount();try{
+  const original=structuredClone(state.saved.at(-1)||state.project!),e=c.host.querySelector('.preview-frame [data-element="theory-item-0-en"]') as HTMLElement;
+  await act(async()=>button(c.host,'All slides').click());await act(async()=>e.click());
+  const create=button(c.host,'Create Teaching Space');expect(create.closest('[aria-label="Selected content"]')).not.toBeNull();expect(c.host.querySelector('.native-text-toolbar .create-teaching-space')).toBeNull();expect(button(c.host,'All Paragraphs')).toBeTruthy();await act(async()=>create.click());await act(async()=>vi.advanceTimersByTimeAsync(500));
+  const saved=state.saved.at(-1)!;expect(saved.slides).toHaveLength(original.slides.length+1);expect(saved.slides[3].teachingSpace).toBe(true);expect(saved.slides[2].text).toBe(original.slides[2].text);
+  const preview=c.host.querySelector('.preview-frame')!;expect(preview.textContent).toContain('पहला');expect(preview.textContent).not.toContain('First point.');expect(c.host.querySelector('.canvas-toolbar h2')!.textContent).toBe('Teaching space');
+  await act(async()=>(c.host.querySelector('[aria-label="Undo"]') as HTMLElement).click());await act(async()=>vi.advanceTimersByTimeAsync(500));expect(state.saved.at(-1)!.slides).toHaveLength(original.slides.length);await chooseSlide(c.host,'First question');expect(c.host.querySelector('.preview-frame')!.textContent).toContain('First point.');
+ }finally{await c.close();}
+});
+
+it('edits the clicked language inline without overlays and moves the whole pair in both directions',async()=>{
+ const p=state.project!;p.style.contentPlacement='side-by-side';p.slides[2]={...p.slides[2],layout:'theory',theory:{title:''},text:'पहला बिंदु।\nFirst point.\n\nदूसरा बिंदु।\nSecond point.\n\nतीसरा बिंदु।\nThird point.'};
+ const c=await mount();try{
+  const e=c.host.querySelector('.preview-frame [data-element="theory-item-1-en"]') as HTMLElement,prior=e.textContent,top=e.style.top;
+  await act(async()=>e.click());expect(e.getAttribute('contenteditable')).toBe('true');expect(e.textContent).toBe(prior);expect(e.style.top).toBe(top);expect(e.style.height).not.toBe('auto');
+  expect(c.host.querySelector('[aria-label="Selected content"]')).not.toBeNull();expect(c.host.querySelectorAll('.preview-frame [contenteditable="true"]')).toHaveLength(1);expect(c.host.querySelector('[role="dialog"]')).toBeNull();
+  await act(async()=>{e.textContent='Edited second point.';e.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));});await act(async()=>vi.advanceTimersByTimeAsync(500));
+  expect(c.host.querySelector('.preview-frame')!.textContent).toContain('दूसरा');
+  await act(async()=>button(c.host,'Shift to next slide').click());await act(async()=>vi.advanceTimersByTimeAsync(500));
+  let saved=state.saved.at(-1)!,theory=saved.slides.filter(s=>s.layout==='theory');expect(theory).toHaveLength(2);expect(theory[0].text).not.toContain('Second');expect(theory[1].text).toContain('Edited second point');expect(theory[1].text).toContain('दूसरा');
+  await act(async()=>(c.host.querySelector('.preview-frame [data-element="theory-item-0-en"]') as HTMLElement).click());await act(async()=>button(c.host,'Shift to previous slide').click());await act(async()=>vi.advanceTimersByTimeAsync(500));
+  saved=state.saved.at(-1)!;theory=saved.slides.filter(s=>s.layout==='theory');expect(theory[0].text).toContain('Edited second point');expect(theory[0].text).toContain('दूसरा');expect(theory[1].text).toContain('Third');expect(theory[1].text).not.toContain('Edited second');
+ }finally{await c.close();}
+});
+
+it('creates all paragraph teaching spaces from the upper toolbar in one undoable action',async()=>{
+ const p=state.project!;p.style.contentPlacement='side-by-side';for(const index of [2,3])p.slides[index]={...p.slides[index],layout:'theory',theory:{title:''},text:'पहला बिंदु।\nFirst point.'};
+ const c=await mount();try{
+  const count=p.slides.length;await act(async()=>(c.host.querySelector('.preview-frame [data-element="theory-item-0-en"]') as HTMLElement).click());
+  const all=button(c.host,'All Paragraphs');expect(all.closest('[aria-label="Selected content"]')).not.toBeNull();expect(all.classList.contains('teaching-space-action')).toBe(true);
+  await act(async()=>all.click());await act(async()=>vi.advanceTimersByTimeAsync(500));expect(state.saved.at(-1)!.slides).toHaveLength(count+2);expect(state.saved.at(-1)!.slides.filter(s=>s.teachingSpace)).toHaveLength(2);
+  await act(async()=>(c.host.querySelector('[aria-label="Undo"]') as HTMLElement).click());await act(async()=>vi.advanceTimersByTimeAsync(500));expect(state.saved.at(-1)!.slides).toHaveLength(count);
  }finally{await c.close();}
 });

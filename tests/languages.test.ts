@@ -40,10 +40,10 @@ it('switches Hindi, English and both repeatedly without retranslating or duplica
  expect(noNetwork).not.toHaveBeenCalled();
 });
 it('uses already-pasted translations and keeps numeric options once',async()=>{
- const p=newProject();p.source='1. कितना है? / What is it?\nA) 10\nB) 20\nAnswer: A';const prepared=prepareLanguageProject(p,templates,'source');const entries=languageEntries(prepared);expect(missingDirections(entries,'both')).toEqual([]);expect(localizedText(entries[0].data,'both')).toBe('1. कितना है?\nWhat is it?\nA) 10\nB) 20');
+ const p=newProject();p.source='1. कितना है? / What is it?\nA) 10\nB) 20\nAnswer: A';const prepared=prepareLanguageProject(p,templates,'source');const entries=languageEntries(prepared);expect(missingDirections(entries,'both')).toEqual([]);expect(localizedText(entries[0].data,'both')).toBe('Q.1 कितना है?\nWhat is it?\nA) 10\nB) 20');
 });
 it('converts English source to Hindi while preserving original option labels and supplied answer',async()=>{
- const p=newProject();p.source='2. What is the capital of India?\nA. Mumbai\nB. New Delhi\nAnswer: B';const prepared=prepareLanguageProject(p,templates,'source');const dict=Object.fromEntries(Object.entries(dictionary).map(([hi,en])=>[en,hi]));const entries=await translateEntries(languageEntries(prepared),'hi',async text=>dict[text],signal(),()=>{});const next=applyLanguageEntries(prepared,entries,'hi',templates);expect(next.slides[2].text).toBe('2. भारत की राजधानी क्या है?\nA. मुंबई\nB. नई दिल्ली');expect(next.slides[2].correctOption).toBe(1);
+ const p=newProject();p.source='2. What is the capital of India?\nA. Mumbai\nB. New Delhi\nAnswer: B';const prepared=prepareLanguageProject(p,templates,'source');const dict=Object.fromEntries(Object.entries(dictionary).map(([hi,en])=>[en,hi]));const entries=await translateEntries(languageEntries(prepared),'hi',async text=>dict[text],signal(),()=>{});const next=applyLanguageEntries(prepared,entries,'hi',templates);expect(next.slides[2].text).toBe('Q.2 भारत की राजधानी क्या है?\nA. मुंबई\nB. नई दिल्ली');expect(next.slides[2].correctOption).toBe(1);
 });
 it('uses canvas edits and invalidates stale language copies without changing header/colour overrides',async()=>{
  const p=await bilingual();p.slides[2].style.labelColor='#e21b2e';p.slides[2].edits.question='Q.12 भारत की राजधानी क्या है?';p.slides[2].edits['option-0']='A) पुणे';p.slides[2].edits.heading='My class';
@@ -85,4 +85,13 @@ it('exports both languages with native text, shared label colour and the same cl
   const t=structuredClone(templates);for(const variant of ['dark','light'] as const)for(const slide of t[variant].slides)for(const item of slide.items)if(item.src)item.src='data:image/jpeg;base64,'+fs.readFileSync('public'+item.src).toString('base64');
   const p=await bilingual();const blob=await exportDeck(p,t,{format:'editable',range:'all',answers:false,notes:false,clickAnswers:true},()=>{});const zip=await JSZip.loadAsync(await blob.arrayBuffer()),xml=await zip.file('ppt/slides/slide3.xml')!.async('string');const dom=new JSDOM(xml,{contentType:'text/xml'}),doc=dom.window.document;const texts=[...doc.getElementsByTagNameNS('*','t')].map(n=>n.textContent).join('');expect(texts).toContain('What is the capital of India?');expect(texts).toContain('New Delhi');expect(texts).toContain('नई दिल्ली');expect(xml).toContain('clickEffect');expect(xml).toContain('E84857');expect(texts).not.toContain('Explanation');expect(zip.file(/ppt\/slides\/slide\d+\.xml$/)).toHaveLength(4);fs.mkdirSync('test-output',{recursive:true});fs.writeFileSync('test-output/bilingual-native.pptx',Buffer.from(await blob.arrayBuffer()));dom.window.close();
  }finally{(globalThis as any).document=prior;}
+});
+
+it('retranslates a previously flattened paragraph translation while preserving the structured source',async()=>{
+ const original='First paragraph.\n\nSecond paragraph.\n\nThird paragraph.';
+ const entries=[{slideId:'paragraphs',before:original,data:{renderedText:'',prefix:'',question:{en:original,hi:'पहला दूसरा तीसरा सब साथ।'},options:[]}}];
+ expect(missingDirections(entries,'both')).toEqual([['en','hi']]);
+ const convert=vi.fn(async(text:string)=>({'First paragraph.':'पहला अनुच्छेद।','Second paragraph.':'दूसरा अनुच्छेद।','Third paragraph.':'तीसरा अनुच्छेद।'}[text]||text));
+ const result=await translateEntries(entries,'both',convert,new AbortController().signal,()=>{});
+ expect(result[0].data.question.en).toBe(original);expect(result[0].data.question.hi).toBe('पहला अनुच्छेद।\n\nदूसरा अनुच्छेद।\n\nतीसरा अनुच्छेद।');expect(entries[0].data.question.hi).toBe('पहला दूसरा तीसरा सब साथ।');expect(missingDirections(result,'both')).toEqual([]);
 });

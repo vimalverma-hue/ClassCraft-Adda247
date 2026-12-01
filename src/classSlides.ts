@@ -9,6 +9,7 @@ export function ensureClassSlides(p:Project,previous?:Project):Project{
  const frames=slots.map(slot=>{
   const old=p.slides.find(s=>fixedSlot(s)===slot.role)||prior.find(s=>fixedSlot(s)===slot.role);
   const s=old||{...blankSlide(slot.index),name:slot.name};
+  if(old&&old.fixedSlot===slot.role&&old.kind==='original'&&old.templateIndex===slot.index&&old.layout==='blank'&&old.theme?.variant===p.theme.variant)return old;
   return{...s,fixedSlot:slot.role,kind:'original' as const,templateIndex:slot.index,layout:'blank' as const,theme:{mode:'original' as const,...s.theme,variant:p.theme.variant}};
  });
  return{...p,includeWelcome:true,includeClosing:true,slides:[frames[0],frames[1],...p.slides.filter(s=>!fixedSlot(s)),frames[2]]};

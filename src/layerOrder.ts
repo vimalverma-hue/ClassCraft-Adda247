@@ -2,7 +2,7 @@ import type {Element,Project,Slide} from './model';
 import {fixedSlot} from './classSlides';
 
 export type LayerDirection='front'|'back';
-export function isSlideLayer(e:Element){return e.id!=='answer-reveal'&&(!!e.imageSize||['text','table','equation'].includes(e.kind));}
+export function isSlideLayer(e:Element){return !e.id.startsWith('answer-reveal')&&(!!e.imageSize||['text','table','equation'].includes(e.kind));}
 export function layerId(e:Element){return e.id.startsWith('theory-bullet-')?e.id.replace('theory-bullet-','theory-item-'):e.editId||e.id;}
 export function layerIds(elements:Element[]){return [...new Set(elements.filter(isSlideLayer).map(layerId))];}
 /** Keep backgrounds and presentation overlays in their existing slots. */

@@ -1,8 +1,9 @@
 import {joinQuestionNumber,isQuestionNumberLine} from './questionText.js';
 import {readAnswerKey,answerKeyNumber} from './answerKey.js';
+import {directionHeading,questionContexts,type MCQContext} from './mcqContext.js';
 /** Local MCQ extraction. Source content is never rewritten or sent to a service. */
 export type MCQOption={label:string;text:string;marked:boolean};
-export type ExtractedMCQ={id:string;number?:string;question:string;options:MCQOption[];text:string;answerText:string;correctOption?:number;answerWarning?:string};
+export type ExtractedMCQ={id:string;number?:string;context?:MCQContext;question:string;options:MCQOption[];text:string;answerText:string;correctOption?:number;answerWarning?:string};
 type Choice={label:string;key:string;order:number;text:string};
 const letters='ABCDEFGH',hindi1='अआइई',hindi2='कखगघ';
 export const mcqOptionLine=/^\s*(?:\([A-Ha-hअआइईकखगघ1-8]\)|\[[A-Ha-hअआइईकखगघ1-8]\]|[A-Ha-hअआइईकखगघ]\s*[).:\-]|[1-8]\s*[):])\s*/;
@@ -20,6 +21,19 @@ const hash=(s:string)=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(
 function choice(line:string):Choice|undefined{if(/^\s*\d+\./.test(line))return;const m=choicePattern.exec(line);if(!m)return;const key=(m[2]||m[3]||m[4]).toUpperCase();const order=letters.includes(key)?letters.indexOf(key):hindi1.includes(key)?hindi1.indexOf(key):hindi2.includes(key)?hindi2.indexOf(key):Number(key)-1;return{label:m[1],key,order,text:m[5]};}
 function meta(line:string){return answerMarker.test(line)||explanationMarker.test(line)||answerKeyHeading.test(line)||noise.test(line)||/^\s*---+\s*$/.test(line);}
 function questionLike(line:string){return explicitQuestion.test(line)||questionWords.test(line.replace(numberPrefix,''))||/[?？]/.test(line);}
+function repairTrailingChoices(lines:string[]){
+ // Clipboard/PDF extraction can append a separately painted a./b./c. label.
+ // Require a question and at least three consecutive labels: ordinary words
+ // such as "data." or prose lists must never be altered on their own.
+ for(let start=0;start<lines.length;start++){
+  const first=lines[start].match(/^(.+?)([a-h])\.\s*$/i);if(!first||first[2].toLowerCase()!=='a'||choice(lines[start]))continue;
+  let prior=start-1;while(prior>=0&&!lines[prior].trim())prior--;if(prior<0||!questionLike(lines[prior]))continue;
+  const found:{at:number;text:string;label:string}[]=[];let at=start;
+  while(at<lines.length){if(!lines[at].trim()){at++;continue;}const m=lines[at].match(/^(.+?)([a-h])\.\s*$/i);if(!m||m[2].toUpperCase()!==letters[found.length]||choice(lines[at]))break;found.push({at,text:m[1].trim(),label:m[2]});at++;}
+  if(found.length>=3)for(const item of found)lines[item.at]=item.label+'. '+item.text;
+ }
+ return lines;
+}
 function normalize(input:string){
  const lines:string[]=[];
  for(let line of input.replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ').replace(/[\u200b\ufeff]/g,'').split('\n')){
@@ -32,13 +46,14 @@ function normalize(input:string){
    if(meta(section)){lines.push(section);continue;}
    const matches=[...section.matchAll(/(?:^|\s+)(\([A-Ha-hअआइईकखगघ1-8]\)|\[[A-Ha-hअआइईकखगघ1-8]\]|[A-Ha-hअआइईकखगघ]\s*[).:\-])\s*/g)];
    const sequence=matches.filter(m=>choice(m[1])!==undefined);
-   if(sequence.length>=2&&sequence[0]&&choice(sequence[0][1])?.order===0&&sequence.every((m,i)=>choice(m[1])?.order===i)){
+   const firstOrder=sequence.length?choice(sequence[0][1])!.order:0;
+   if(sequence.length>=2&&(firstOrder===0||!section.slice(0,sequence[0].index!).trim())&&sequence.every((m,i)=>choice(m[1])?.order===firstOrder+i)){
     const first=sequence[0].index!;if(section.slice(0,first).trim())lines.push(section.slice(0,first).trim());
     sequence.forEach((m,i)=>lines.push(section.slice(m.index!,sequence[i+1]?.index??section.length).trim()));
    }else lines.push(section);
   }
  }
- return lines;
+ return repairTrailingChoices(lines);
 }
 function stemBefore(lines:string[],floor:number,end:number){
  let start=end;while(start>floor&&!lines[start-1].trim())start--;const stop=start;
@@ -47,13 +62,15 @@ function stemBefore(lines:string[],floor:number,end:number){
  if(strong.length)start=strong.at(-1)!;
  else{
   let boundary=floor;for(let i=floor;i<stop;i++)if(meta(lines[i]))boundary=i+1;
-  const numbered=[];for(let i=boundary;i<stop;i++)if(numberPrefix.test(devanagariDigits(lines[i]))||isQuestionNumberLine(lines[i]))numbered.push(i);
+  const numbered=[];for(let i=floor;i<stop;i++)if(!directionHeading.test(lines[i])&&(numberPrefix.test(devanagariDigits(lines[i]))||isQuestionNumberLine(lines[i])))numbered.push(i);
   const likely=numbered.filter(i=>questionLike(lines[i])||isQuestionNumberLine(lines[i]));
   if(likely.length)start=likely.at(-1)!;
   else if(numbered.length)start=numbered[0];
   else{start=stop;while(start>boundary&&lines[start-1].trim())start--;const natural=[];for(let i=start;i<stop;i++)if(questionLike(lines[i]))natural.push(i);if(natural.length)start=natural[0];}
  }
- let parts=lines.slice(start,stop).filter(l=>!noise.test(l)&&!meta(l));while(parts.length&&!parts[0].trim())parts.shift();
+ // Description/Note/Explanation inside the stem can be essential question data.
+ // Answer/solution metadata is removed only after the options, never from the stem.
+ let parts=lines.slice(start,stop).filter(l=>!noise.test(l)&&!/^\s*---+\s*$/.test(l));while(parts.length&&!parts[0].trim())parts.shift();
  if(!parts.length)return;
  const first=devanagariDigits(parts[0]);let number=numberPrefix.exec(first);let n=number?.[1]||number?.[2]||number?.[3]||(isQuestionNumberLine(first)?first.match(/\d+/)?.[0]:undefined);
  if(/^\d+$/.test(first)&&parts.length>1){n=first;parts=[first+'. '+parts.slice(1).join('\n')];}
@@ -91,7 +108,7 @@ function readQuestions(lines:string[]){
    const c=choice(lines[pos]);if(!c||c.order!==options.length)break;
    let chunks=c.text?[c.text]:[];let next=pos+1;let trailing=false;
    while(next<limit){const l=lines[next],ch=choice(l);
-    if(ch||meta(l)||explicitQuestion.test(l)||((options.length>0||chunks.length>0)&&(numberPrefix.test(devanagariDigits(l))||isQuestionNumberLine(l)))||explanationProse.test(l)){break;}
+    if(ch||meta(l)||directionHeading.test(l)||explicitQuestion.test(l)||((options.length>0||chunks.length>0)&&(numberPrefix.test(devanagariDigits(l))||isQuestionNumberLine(l)))||explanationProse.test(l)){break;}
     if(!l.trim()){
      let j=next+1;while(j<limit&&!lines[j].trim())j++;
      if(choice(lines[j]||'')?.order===options.length+1){next=j;break;}
@@ -120,6 +137,7 @@ export function extractMCQs(input:string):{questions:ExtractedMCQ[];matchedAnswe
  const keys=new Map<string,string[]>(),counts=new Map<string,number>();
  for(const entry of entries)keys.set(entry.number,[...(keys.get(entry.number)||[]),entry.answer]);
  for(const q of raw)if(q.number){const n=answerKeyNumber(q.number);counts.set(n,(counts.get(n)||0)+1);}
+ const contexts=questionContexts(lines,raw);
  const questions=raw.map((q,i)=>{
   const values:string[]=[];const answerLines:string[]=[];const tail=lines.slice(q.end,raw[i+1]?.start??limit);
   for(let j=0;j<tail.length;j++){const m=answerMarker.exec(tail[j]);if(m){const v=m[1].trim()||tail[j+1]?.trim();if(v&&!meta(v)){values.push(v);answerLines.push(tail[j]+(m[1].trim()?'':' '+v));}}}
@@ -127,7 +145,7 @@ export function extractMCQs(input:string):{questions:ExtractedMCQ[];matchedAnswe
   if(number&&keys.has(number)){values.push(...keys.get(number)!);answerLines.push('Answer key: '+keys.get(number)!.join(', '));if(counts.get(number)!>1)values.push('Ambiguous duplicate question number');}
   const answer=resolveAnswer(values,q.options,q.options.flatMap((o,j)=>o.marked?[j]:[]));
   const text=q.question+'\n'+q.options.map(o=>o.label+' '+o.text).join('\n');
-  return{id:`mcq-${i}-${hash(q.rawQuestion+'\n'+q.options.map(o=>o.label+' '+o.text).join('\n'))}`,number:q.number,question:q.question,options:q.options,text,answerText:answerLines.join('\n')||q.options.filter(o=>o.marked).map(o=>'Marked: '+o.label).join('\n'),...answer};
+  return{id:`mcq-${i}-${hash(q.rawQuestion+'\n'+q.options.map(o=>o.label+' '+o.text).join('\n'))}`,number:q.number,context:contexts[i],question:q.question,options:q.options,text,answerText:answerLines.join('\n')||q.options.filter(o=>o.marked).map(o=>'Marked: '+o.label).join('\n'),...answer};
  });
  return{questions,matchedAnswers:questions.filter(q=>q.correctOption!==undefined).length,needsReview:questions.filter(q=>q.answerWarning).length};
 }

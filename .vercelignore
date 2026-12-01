@@ -12,3 +12,5 @@ test-output/
 *.log
 
 *.zip
+
+public/emoji/

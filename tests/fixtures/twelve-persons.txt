@@ -1,0 +1,35 @@
+Directions (1-3): Read the following information’s carefully and answer the questions given below:
+Twelve persons - Ashley, Ella, Austin, Grazia, Lolita, Alessa, Belle, Aveen, Sookie, Olivia, Alexis and
+Alex live in a four-storeyed building. The bottom-most floor is numbered as 1, the floor immediately
+above it as 2, and so on. Each floor has three flats - Flat A, Flat B and Flat C. Flat B is towards the east
+of Flat A and west of Flat C.
+The persons whose names consist of even number of vowels live on an odd-numbered floor.
+The persons whose names consist of odd number of vowels live on an even-numbered floor.
+The persons whose names consist of an equal number of vowels, as well as consonants, can live in
+Flat C.
+Six persons live between Alessa and Sookie’s floor, who does not live in Flat A. Alexis lives
+immediately above Ella but not in the same flat. One person lives between Grazia and Aveen and both
+live in the same flat. Alexis lives towards the west of Lolita and Aveen. Belle lives in Flat B but above
+Ashley and Ella. Two persons live between Austin and Ella. Neither Sookie nor Ashley lives in the
+same flat with Alex. Both Austin and Ella live in the same flat.
+
+Q1. Which among the following combination of three persons is odd from the rest?
+A. Olivia-Belle-Alex
+B. Lolita-Alexis-Aveen
+C. Austin-Grazia-Alessa
+D. Ashley-Sookie-Ella
+E. Austin-Alex-Lolita
+
+Q2. Who among the following live/lives below Aveen’s floor?
+A. Grazia
+B. Austin and Lolita
+C. Ashley and Olivia
+D. Sookie and Ella
+E. None of these
+
+Q3. Which among the following combination is true for Olivia?
+A. Flat A-Floor 2
+B. Flat B-Floor 4
+C. Flat C-Floor 3
+D. Flat A-Floor 4
+E. Flat A-Floor 3

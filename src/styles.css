@@ -240,3 +240,28 @@
 }
 
 .brand{flex-shrink:0}
+
+/* Keep content-generation settings compact without shrinking their controls. */
+.content-panel>.choice-control{margin:8px 0}.content-panel .mcq-extraction-info{padding:8px 10px;margin:8px 0;line-height:1.4}.content-panel>.language-controls{margin-top:12px}.language-pair-editor:has(textarea[aria-label*="Passage & directions"]){margin-top:8px}
+
+.import-images-toggle{display:flex;align-items:center;gap:10px;margin:8px 0 14px;font-weight:600}.import-images-toggle input,.imported-image-grid input{accent-color:#438465;width:18px;height:18px}.imported-images{margin:14px 0}.imported-image-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;max-height:260px;overflow:auto;margin-top:10px}.imported-image-grid label{border:2px solid #438465;border-radius:10px;overflow:hidden;cursor:pointer;min-width:0}.imported-image-grid label.excluded{border-color:#d5d8dd;opacity:.55}.imported-image-grid img{display:block;width:100%;height:105px;object-fit:contain;background:#f4f5f6}.imported-image-grid span{display:flex;align-items:center;gap:6px;padding:8px;font-size:13px;overflow-wrap:anywhere}.import-review{max-height:92vh;overflow:auto}
+
+.selected-content-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex:0 0 auto;padding:6px 12px;background:var(--panel,#fff);border-bottom:1px solid var(--border,#e2e3e7)}
+.selected-content-actions .button{min-height:36px;height:auto;padding:7px 15px;font-size:14px;font-weight:700}
+.content-edit-input{width:100%;min-height:230px;max-height:55vh;resize:vertical;font-size:18px;line-height:1.5}
+
+.canvas-toolbar:has(.selected-content-actions)>div:first-child{display:none}
+.canvas-toolbar .selected-content-actions{margin-right:auto;padding:0;border:0;gap:8px;background:transparent}
+.canvas-toolbar:has(.selected-content-actions) .canvas-controls{margin-left:auto}
+@media(max-width:1180px){.canvas-toolbar:has(.selected-content-actions) .canvas-controls{display:none}.selected-content-actions .button{font-size:13px;padding:6px 10px}}
+
+/* Muted inactive choices in Content placement; the active choice retains its gradient. */
+.setting-choice-buttons:is([aria-label="Content placement"],[aria-label="Language order"]) button[aria-pressed=false]{background:#eef0f2;color:#545965;border-color:#dce0e5;box-shadow:none}
+.setting-choice-buttons:is([aria-label="Content placement"],[aria-label="Language order"]) button[aria-pressed=false]:hover:not(:disabled){background:#e2e6ea;color:#343943}
+.native-text-toolbar{display:flex;gap:2px;background:#fff;border:1px solid #d7dce2;border-radius:6px;box-shadow:0 2px 8px #0002;padding:2px;white-space:nowrap}
+.native-text-toolbar button{display:grid;place-items:center;width:26px;height:26px;padding:0;border-radius:4px;color:#34424e;background:#fff}
+.native-text-toolbar button:hover:not(:disabled){background:#edf1f4}.native-text-toolbar button:first-child{cursor:grab;touch-action:none}
+
+
+.selected-content-actions .teaching-space-action{background:var(--green-gradient);color:var(--green-button-ink);border-color:var(--green-accent);font-weight:700}
+.canvas-toolbar:has(.selected-content-actions){height:auto;min-height:48px;padding-top:6px;padding-bottom:6px}.canvas-toolbar .selected-content-actions{flex-wrap:wrap}
