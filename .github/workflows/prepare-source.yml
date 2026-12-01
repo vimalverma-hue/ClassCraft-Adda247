@@ -24,7 +24,7 @@ jobs:
           from pathlib import Path, PurePosixPath
           import hashlib, json, zipfile
           archive = Path('ClassCraft-Adda247-Vercel.zip')
-          expected = '1e47cc0ca2c9f41c9e1d6b1b3c4cc46cb1461a75631e7f78366be08a2444cb9c'
+          expected = '16212f927116744aa695933c96a12ebcab33c64a38795f444bbc7df62b252fd1'
           assert hashlib.sha256(archive.read_bytes()).hexdigest() == expected, 'Source archive checksum mismatch'
           root = Path.cwd().resolve()
           prefix = 'ClassCraft-Adda247-Vercel/'
@@ -32,7 +32,7 @@ jobs:
           allowed_dirs = ('src/','tests/','api/','licenses/','public/fonts/','public/templates/')
           with zipfile.ZipFile(archive) as z:
               manifest = json.loads(z.read(prefix + 'source-manifest.json'))
-              assert len(manifest) == 278, 'Unexpected source file count'
+              assert len(manifest) == 279, 'Unexpected source file count'
               assert set(z.namelist()) == {prefix + p for p in manifest} | {prefix + 'source-manifest.json'}, 'Unexpected archive entries'
               for name, digest in manifest.items():
                   parts = PurePosixPath(name)
@@ -44,11 +44,13 @@ jobs:
                   assert hashlib.sha256(data).hexdigest() == digest, 'Source file checksum mismatch'
                   destination.parent.mkdir(parents=True, exist_ok=True)
                   destination.write_bytes(data)
-          print('Restored 278 verified source files; deployment configuration preserved.')
+          print('Restored 279 verified source files; deployment configuration preserved.')
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.16.0'
       - name: Install dependencies
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
         run: npm ci --no-fund
       - name: Build the Vercel app
         run: npm run build
