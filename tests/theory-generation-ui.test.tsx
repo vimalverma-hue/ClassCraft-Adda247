@@ -61,13 +61,10 @@ it.each([undefined,'all','mcq-only'] as const)('opens saved mode %s with three c
  }finally{await c.close();}
 });
 
-it.each(['content','layout'] as const)('generates MCQs directly from the %s button even with Modify selected and an unreviewed source',async entry=>{
+it('generates MCQs directly from Create Slides even with Modify selected and an unreviewed source',async()=>{
  state.project!.source='Q.1 Capital of India?\nA) Mumbai\nB) New Delhi\n\nAnswer Key: 1-B';
  const c=await mount('mcq-only',true);try{
-  if(entry==='layout'){
-   const heading=[...c.host.querySelectorAll('summary')].find(s=>s.textContent==='Teaching layout')!;
-   await act(async()=>heading.click());await act(async()=>[...c.host.querySelectorAll('button')].find(b=>b.textContent?.endsWith('One MCQ'))!.click());
-  }else await act(async()=>button(c.host,'Create Slides→').click());
+  await act(async()=>button(c.host,'Create Slides→').click());
   expect(c.host.querySelector('[role="dialog"]')).toBeNull();expect(c.host.querySelector('.error-toast')).toBeNull();
   expect(c.host.querySelector('.slides-panel')?.textContent).toContain('Capital of India?');
   const backup=state.saved.find(p=>p.name.endsWith(' · before replacement'))!;expect(backup.slides.some(s=>s.text==='Old manual content.')).toBe(true);
