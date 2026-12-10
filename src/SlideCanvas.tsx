@@ -44,7 +44,7 @@ function RenderElement({e:sourceElement,grouped=false,groupEditing=false,onEdit,
 function ContentText({slide,groupId,scale,editable,selected,lockedElements,onSelect,onContentEdit,onInlineEdit,onEdit,onTextPlacementChange}:{groupId:string;slide:ResolvedSlide;scale:number;editable:boolean;selected?:string;lockedElements:string[];onSelect?:(id:string)=>void;onContentEdit?:(changes:ContentEdit[])=>void;onInlineEdit?:(element:Element,text:string)=>void;onEdit?:(id:string,text:string)=>void;onTextPlacementChange?:TextPlacementChange}){
  const frame={...(groupId==='slide-content'?slide.contentFrame:undefined)||contentTextBox(slide.elements)!,id:groupId,textBounds:slide.elements.find(e=>e.textBounds)?.textBounds};
  const parts=slide.elements.filter(isContentText),root=useRef<HTMLDivElement>(null),[editing,setEditing]=useState(false),point=useRef<{x:number;y:number}|undefined>(undefined),[revision,setRevision]=useState(0);
- const selectedHere=selected===groupId||parts.some(e=>e.id===selected||(e.editId||e.id)===selected),locked=lockedElements.includes('slide-content')||parts.some(e=>lockedElements.includes(e.editId||e.id));
+ const selectedHere=selected===groupId||parts.some(e=>e.id===selected),locked=lockedElements.includes('slide-content')||parts.some(e=>lockedElements.includes(e.editId||e.id));
  const placement=useCanvasTextPlacement(frame,scale,editable&&selectedHere&&!locked,onTextPlacementChange,()=>root.current?.blur());
  const box=placement.element,visible=transformContent(parts,frame,box);
  useLayoutEffect(()=>{
