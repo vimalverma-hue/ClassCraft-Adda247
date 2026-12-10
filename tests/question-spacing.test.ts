@@ -1,3 +1,4 @@
+import {expectContentElement} from './content-export-assertions';
 import {it,expect} from 'vitest';
 import fs from 'node:fs';
 import JSZip from 'jszip';
@@ -42,12 +43,10 @@ it('exports multiline bilingual questions with exact preview line heights and qu
    const resolved=resolveSlide(p,p.slides[index],templates,index),q=resolved.elements.find(e=>e.id==='question')!,option=resolved.elements.find(e=>e.id==='option-0')!;
    const path=`ppt/slides/slide${index+1}.xml`,xml=await zip.file(path)!.async('string'),doc=new JSDOM(xml,{contentType:'text/xml'}).window.document;
    const shapes=[...doc.getElementsByTagNameNS('*','sp')],question=shapes.find(shape=>shape.textContent?.includes('Constitution of India'))!,firstOption=shapes.find(shape=>shape.textContent?.includes('Liberty'))!;
-   const lineSpacings=[...question.getElementsByTagNameNS('*','lnSpc')];expect(lineSpacings.length).toBeGreaterThanOrEqual(q.lines!.length);
+   const lineSpacings=[...question.getElementsByTagNameNS('*','lnSpc')].slice(0,q.lines!.length);expect(lineSpacings.length).toBeGreaterThanOrEqual(q.lines!.length);
    const linePoints=Math.round(q.size!*q.lineHeight!*100);
    for(const spacing of lineSpacings){expect(spacing.getElementsByTagNameNS('*','spcPct')).toHaveLength(0);expect(spacing.getElementsByTagNameNS('*','spcPts')[0].getAttribute('val')).toBe(String(linePoints));}
-   expect([...question.getElementsByTagNameNS('*','rPr')].every(run=>run.getAttribute('sz')===String(q.size!*100))).toBe(true);
-   const qOff=question.getElementsByTagNameNS('*','off')[0],qExt=question.getElementsByTagNameNS('*','ext')[0],oOff=firstOption.getElementsByTagNameNS('*','off')[0];
-   expect(Number(oOff.getAttribute('y'))-Number(qOff.getAttribute('y'))-Number(qExt.getAttribute('cy'))).toBeCloseTo((option.y-q.y-q.h)*6350,0);
+   expectContentElement(doc,q);expectContentElement(doc,option);
    expect(option.y-q.y-q.h).toBeCloseTo(p.slides[index].style.questionGap??52);
    records.push({slide:index+1,font:q.font,linePoints:linePoints/100,lines:q.lines!.length,questionTop:q.y/2,questionHeight:q.h/2,optionTop:option.y/2,gap:(option.y-q.y-q.h)/2});
    // Comparison fixture retains the former percentage-based question spacing.

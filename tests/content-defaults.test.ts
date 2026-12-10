@@ -1,3 +1,4 @@
+import {expectContentElement} from './content-export-assertions';
 import {it,expect,vi} from 'vitest';
 import fs from 'node:fs';
 import JSZip from 'jszip';
@@ -37,6 +38,7 @@ it('exports new bilingual MCQs as editable Kokila Bold at 20 pt with matching pr
  for(const e of elements)expect(e).toMatchObject({font:'Kokila',bold:true,size:20,lineHeight:1.2});
  const blob=await exportDeck(p,templates,{format:'editable',range:'all',answers:false,notes:false,clickAnswers:false},()=>{}),zip=await JSZip.loadAsync(await blob.arrayBuffer());
  const doc=new JSDOM(await zip.file('ppt/slides/slide1.xml')!.async('string'),{contentType:'text/xml'}).window.document;
- for(const e of elements){const shape=[...doc.getElementsByTagNameNS('*','sp')].find(n=>n.getElementsByTagNameNS('*','cNvPr')[0]?.getAttribute('name')==='ClassSlide Text '+e.id)!;expect(shape).toBeTruthy();expect([...shape.getElementsByTagNameNS('*','latin')].every(n=>n.getAttribute('typeface')==='Kokila')).toBe(true);expect([...shape.getElementsByTagNameNS('*','rPr')].every(n=>n.getAttribute('sz')==='2000'&&n.getAttribute('b')==='1')).toBe(true);expect(shape.getElementsByTagNameNS('*','spcPts')[0].getAttribute('val')).toBe('2400');}
+ for(const e of elements)expectContentElement(doc,e);
+ const shape=[...doc.getElementsByTagNameNS('*','sp')].find(n=>n.getElementsByTagNameNS('*','cNvPr')[0]?.getAttribute('name')==='ClassSlide Content')!;expect([...shape.getElementsByTagNameNS('*','latin')].every(n=>n.getAttribute('typeface')==='Kokila')).toBe(true);
  }finally{vi.unstubAllGlobals();}
 });

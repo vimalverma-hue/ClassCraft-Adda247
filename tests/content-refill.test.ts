@@ -1,3 +1,4 @@
+import {expectContentElement} from './content-export-assertions';
 import {it,expect,vi} from 'vitest';
 import JSZip from 'jszip';
 import {JSDOM} from 'jsdom';
@@ -46,6 +47,6 @@ it('exports refilled headings, bullets, text and both pictures at the preview co
  try{let p=setup();p.source='**चित्र**\n**Illustrations**\n\n'+items.join('\n\n');p=autoFlowAsIs(addDocumentImages(createAsIsSlides(p),t));p=autoFlowAsIs(styleWithPassageFlow(p,p.slides[0].id,true,{size:15}));
  const r=resolveSlide(p,p.slides[0],t,0),zip=await JSZip.loadAsync(await(await exportDeck(p,t,{format:'editable',range:'all',answers:false,notes:false,clickAnswers:true},()=>{})).arrayBuffer()),xml=await zip.file('ppt/slides/slide1.xml')!.async('string'),doc=new JSDOM(xml,{contentType:'text/xml'}).window.document;
  expect(xml).toContain('Illustrations');expect(xml).toContain('•');
- for(const e of r.elements.filter(e=>e.editId==='body'||e.id.startsWith('image-import-'))){const name=e.kind==='image'?'ClassSlide Content Image '+e.id:'ClassSlide Text '+e.id,node=[...doc.getElementsByTagNameNS('*','cNvPr')].find(n=>n.getAttribute('name')===name)!;expect(node).toBeTruthy();const shape=node.parentElement!.parentElement!,off=shape.getElementsByTagNameNS('*','off')[0];expect(Number(off.getAttribute('x'))/6350).toBeCloseTo(e.x,1);expect(Number(off.getAttribute('y'))/6350).toBeCloseTo(e.y,1);}
+ for(const e of r.elements.filter(e=>e.editId==='body'||e.id.startsWith('image-import-'))){if(e.kind==='text'){expectContentElement(doc,e);continue;}const name=e.kind==='image'?'ClassSlide Content Image '+e.id:'ClassSlide Text '+e.id,node=[...doc.getElementsByTagNameNS('*','cNvPr')].find(n=>n.getAttribute('name')===name)!;expect(node).toBeTruthy();const shape=node.parentElement!.parentElement!,off=shape.getElementsByTagNameNS('*','off')[0];expect(Number(off.getAttribute('x'))/6350).toBeCloseTo(e.x,1);expect(Number(off.getAttribute('y'))/6350).toBeCloseTo(e.y,1);}
  }finally{vi.unstubAllGlobals();}
 });

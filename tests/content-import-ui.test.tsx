@@ -24,3 +24,17 @@ it('keeps a long extraction running while pages progress and times out only afte
   await upload(c.host);await act(async()=>vi.advanceTimersByTimeAsync(90001));expect(ReaderWorker.latest.ended).toBe(true);expect(c.host.querySelector('[role="alert"]')?.textContent).toContain('timed out');
  }finally{ReaderWorker.stall=false;await c.close();vi.useRealTimers();}
 });
+
+it('accepts a 100 MB document in the upload UI and rejects 100 MB plus one byte before reading it',async()=>{
+ const c=await mount();try{
+  const input=c.host.querySelector('input[type="file"]') as HTMLInputElement;
+  const read=vi.fn(async()=>new ArrayBuffer(15));
+  Object.defineProperty(input,'files',{configurable:true,value:[{name:'large.txt',size:100*1024*1024,arrayBuffer:read}]});
+  await act(async()=>input.dispatchEvent(new Event('change',{bubbles:true})));
+  expect(read).toHaveBeenCalledOnce();expect(c.host.querySelector('[role="dialog"]')).not.toBeNull();
+  await act(async()=>button(c.host,'Cancel').click());read.mockClear();
+  Object.defineProperty(input,'files',{configurable:true,value:[{name:'too-large.txt',size:100*1024*1024+1,arrayBuffer:read}]});
+  await act(async()=>input.dispatchEvent(new Event('change',{bubbles:true})));
+  expect(read).not.toHaveBeenCalled();expect(c.host.querySelector('[role="alert"]')?.textContent).toContain('100 MB');
+ }finally{await c.close();}
+});

@@ -1,3 +1,4 @@
+import {checkContentFileSize} from './contentLimits';
 import JSZip from 'jszip';
 import {MAX_PDF_TEXT} from './pdfLimits';
 import {DOMParser,type Element as XmlElement,type Document as XmlDocument,type Node as XmlNode} from '@xmldom/xmldom';
@@ -6,7 +7,7 @@ import type {OcrPicture} from './ocrQuality';
 export const contentExtensions=['docx','doc','pptx','ppt','pdf','txt','text','md','markdown','csv','tsv','rtf','html','htm','odt','odp','json'];
 export type ExtractedFile={name:string;text:string;warnings:string[];pages?:number;images?:import('./documentImages').ImportedImage[]};
 export type Progress=(message:string)=>void;
-const MAX_TEXT=1000000,MAX_FILE=25*1024*1024;
+const MAX_TEXT=1000000;
 const children=(n:XmlNode)=>Array.from(n.childNodes||[]).filter(v=>v.nodeType===1) as XmlElement[];
 const all=(n:XmlDocument|XmlElement,tag:string)=>Array.from(n.getElementsByTagNameNS('*',tag));
 const attr=(e:XmlElement|undefined,name:string)=>e?.getAttribute(name)||e?.getAttribute('w:'+name)||e?.getAttribute('r:'+name)||'';
@@ -76,7 +77,7 @@ export function rtfText(input:string){
  return out;
 }
 export async function extractContent(bytes:Uint8Array,name:string,progress:Progress=()=>{},readers?:{office?:(bytes:Uint8Array,format:string)=>Promise<string>;pdf?:(bytes:Uint8Array,progress:Progress)=>Promise<Omit<ExtractedFile,'name'>>}):Promise<ExtractedFile>{
- if(bytes.length>MAX_FILE)throw Error('Use files up to 25 MB each. Split larger documents first.');if(!bytes.length)throw Error('This file is empty.');const ext=name.split('.').pop()!.toLowerCase();if(!contentExtensions.includes(ext))throw Error('Unsupported file. Use Word, PDF, PowerPoint, TXT, Markdown, CSV/TSV, RTF, HTML, ODT/ODP or JSON.');progress('Reading '+name+'…');
+ checkContentFileSize(bytes.length);if(!bytes.length)throw Error('This file is empty.');const ext=name.split('.').pop()!.toLowerCase();if(!contentExtensions.includes(ext))throw Error('Unsupported file. Use Word, PDF, PowerPoint, TXT, Markdown, CSV/TSV, RTF, HTML, ODT/ODP or JSON.');progress('Reading '+name+'…');
  let result:ExtractedFile={name,text:'',warnings:[]};
  if(ext==='pdf'){const reader=readers?.pdf||(await import('./pdfContent')).extractPdf;result={...result,...await reader(bytes,progress)};}
  else if(['docx','pptx','odt','odp'].includes(ext)){

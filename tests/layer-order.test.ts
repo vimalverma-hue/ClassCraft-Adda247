@@ -27,9 +27,9 @@ it('moves images and text across each other, preserving geometry, templates, fix
  const oldElements=resolveSlide(before,before.slides[2],templates,2).elements;
  for(const e of resolveSlide(p,p.slides[2],templates,2).elements)expect(e).toEqual(oldElements.find(old=>old.id===e.id));
  p=moved(p,selected,false,'text-box-'+box.id,'back');expect(ids(p,2)[0]).toBe('text-box-'+box.id);expect(ids(p,3)[0]).toBe('content-image');
- p=moved(p,selected,false,'question','front');expect(ids(p,2).at(-1)).toBe('question');
+ p=moved(p,selected,false,'slide-content','front');expect(ids(p,2).at(-1)).toBe('slide-content');
  const restored=await importProject(new File([await(await exportProject(p)).arrayBuffer()],'order.zip'));expect(restored.slides).toEqual(p.slides);
- p.slides[2].lockedElements=['question'];expect(moved(p,selected,false,'question','back')).toBe(p);
+ p.slides[2].lockedElements=['question'];expect(moved(p,selected,false,'slide-content','back')).toBe(p);
  p=changeSlideImage(p,selected,false,'content-image');expect(p.slides[2].layerOrder).not.toContain('content-image');
  p=changeTextBox(p,selected,false,box.id,null);expect(p.slides[2].layerOrder).not.toContain('text-box-'+box.id);
  expect(()=>validateLayerOrder(['question','question'])).toThrow();expect(()=>validateLayerOrder([12])).toThrow();
@@ -39,7 +39,7 @@ it('keeps bilingual theory and its bullet together, appends new layers and prese
  const base:Element[]=[{id:'background',kind:'image',x:0,y:0,w:1920,h:1080},text('theory-bullet-0'),text('theory-item-0','theory-item-0'),text('theory-item-0-en','theory-item-0'),{id:'content-image',kind:'image',imageSize:[600,300],x:0,y:0,w:600,h:300},text('new-box'),text('answer-reveal'),{id:'analog-timer',kind:'timer',x:0,y:0,w:100,h:100}];
  const sorted=orderedElements(base,['content-image','obsolete','theory-item-0']);
  expect(sorted.map(e=>e.id)).toEqual(['background','content-image','theory-bullet-0','theory-item-0','theory-item-0-en','new-box','answer-reveal','analog-timer']);
- expect(layerIds(sorted)).toEqual(['content-image','theory-item-0','new-box']);expect(sorted[0]).toBe(base[0]);expect(sorted.at(-1)).toBe(base.at(-1));
+ expect(layerIds(sorted)).toEqual(['content-image','slide-content','new-box']);expect(sorted[0]).toBe(base[0]);expect(sorted.at(-1)).toBe(base.at(-1));
 });
 it('exports the exact preview stacking order for overlapping selected images and text in native PowerPoint',async()=>{
  const prior=(globalThis as any).document;(globalThis as any).document={fonts:{load:async()=>[],ready:Promise.resolve()},getElementById:()=>null,createElement:()=>createCanvas(1,1)};
@@ -61,4 +61,11 @@ it('exports the exact preview stacking order for overlapping selected images and
   }
   fs.mkdirSync('test-output',{recursive:true});fs.writeFileSync('test-output/layer-order.pptx',Buffer.from(bytes));fs.writeFileSync('test-output/layer-order.json',JSON.stringify(report,null,2));
  }finally{(globalThis as any).document=prior;}
+});
+
+it('maps saved per-question layer order to the single content layer',()=>{
+ const image:Element={id:'content-image',kind:'image',imageSize:[600,300],x:0,y:0,w:600,h:300};
+ const question:Element={id:'question',kind:'text',x:80,y:160,w:1760,h:50,text:'Q1. Test?'};
+ const option:Element={...question,id:'option-0',y:240,text:'A. Test'};
+ expect(orderedElements([image,question,option],['question','option-0','content-image']).map(e=>e.id)).toEqual(['question','option-0','content-image']);
 });

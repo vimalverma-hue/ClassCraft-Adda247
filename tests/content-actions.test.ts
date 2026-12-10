@@ -1,3 +1,4 @@
+import {expectContentElement} from './content-export-assertions';
 import {auditSources} from '../src/parser';
 import {it,expect,vi} from 'vitest';
 import JSZip from 'jszip';
@@ -55,7 +56,7 @@ it('exports manually shifted bilingual content with the fitted fonts and image c
  try{let p=createAsIsSlides(setup());p.slides[0].images=[{id:'picture',assetId:'pic',wrapText:true,autoPlacement:true,contentAnchor:'This point 1 explains the topic to the students.',placement:{x:860,y:420,w:200,h:140,fit:'contain'}}];p=autoFlowAsIs(p);const first=p.slides[0],e=resolveSlide(p,first,t,0).elements.find(e=>e.contentIndex===1)!;p=shiftContentToNext(p,first.id,e,t).project;
  const zip=await JSZip.loadAsync(await(await exportDeck(p,t,{format:'editable',range:'all',answers:false,notes:false,clickAnswers:true},()=>{})).arrayBuffer());
  for(let i=0;i<p.slides.length;i++){const r=resolveSlide(p,p.slides[i],t,i),xml=await zip.file('ppt/slides/slide'+(i+1)+'.xml')!.async('string'),d=new JSDOM(xml,{contentType:'text/xml'}).window.document;
-  for(const e of r.elements.filter(e=>e.id.startsWith('body')||e.id==='picture')){const name=e.kind==='image'?'ClassSlide Content Image '+e.id:'ClassSlide Text '+e.id,node=[...d.getElementsByTagNameNS('*','cNvPr')].find(n=>n.getAttribute('name')===name)!;expect(node).toBeTruthy();const shape=node.parentElement!.parentElement!,off=shape.getElementsByTagNameNS('*','off')[0];expect(Number(off.getAttribute('x'))/6350).toBeCloseTo(e.x,1);expect(Number(off.getAttribute('y'))/6350).toBeCloseTo(e.y,1);if(e.kind==='text')expect([...shape.getElementsByTagNameNS('*','rPr')].some(run=>Number(run.getAttribute('sz'))===Math.round(e.size!*100))).toBe(true);}
+  for(const e of r.elements.filter(e=>e.id.startsWith('body')||e.id==='picture')){if(e.kind==='text'){expectContentElement(d,e);continue;}const name=e.kind==='image'?'ClassSlide Content Image '+e.id:'ClassSlide Text '+e.id,node=[...d.getElementsByTagNameNS('*','cNvPr')].find(n=>n.getAttribute('name')===name)!;expect(node).toBeTruthy();const shape=node.parentElement!.parentElement!,off=shape.getElementsByTagNameNS('*','off')[0];expect(Number(off.getAttribute('x'))/6350).toBeCloseTo(e.x,1);expect(Number(off.getAttribute('y'))/6350).toBeCloseTo(e.y,1);if(e.kind==='text')expect([...shape.getElementsByTagNameNS('*','rPr')].some(run=>Number(run.getAttribute('sz'))===Math.round(e.size!*100))).toBe(true);}
  }
  }finally{vi.unstubAllGlobals();}
 });

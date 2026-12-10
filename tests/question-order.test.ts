@@ -1,3 +1,4 @@
+import {expectContentElement} from './content-export-assertions';
 import {it,expect} from 'vitest';
 import fs from 'node:fs';
 import JSZip from 'jszip';
@@ -99,13 +100,13 @@ it('exports both language orders as editable PPTX with matching preview geometry
    const shapes=[...doc.getElementsByTagNameNS('*','sp')],text=(shape:Element)=>[...shape.getElementsByTagNameNS('*','t')].map(n=>n.textContent).join('');
    const question=shapes.find(shape=>text(shape).includes('capital'))!,value=text(question),r=resolveSlide(p,s,templates,i),q=r.elements.find(e=>e.id==='question')!;
    expect(value.match(/Q.12/g)).toHaveLength(1);expect(value.indexOf('What')<value.indexOf('भारत')).toBe(i===1);
-   expect(Number(question.getElementsByTagNameNS('*','ext')[0].getAttribute('cy'))/6350).toBeCloseTo(q.h,3);
+   expectContentElement(doc,q);
    const optionText=i===1?'A. New Delhi / नई दिल्ली':'A. नई दिल्ली / New Delhi',otherText=i===1?'B. Mumbai / मुंबई':'B. मुंबई / Mumbai';
-   expect(shapes.some(shape=>text(shape)===otherText)).toBe(true);
-   const option=shapes.find(shape=>shape.getElementsByTagNameNS('*','cNvPr')[0]?.getAttribute('name')==='ClassSlide Text option-0')!;
+   expect(text(question)).toContain(otherText);
+   const option=shapes.find(shape=>shape.getElementsByTagNameNS('*','cNvPr')[0]?.getAttribute('name')==='ClassSlide Content')!;
    const answer=shapes.find(shape=>shape.getElementsByTagNameNS('*','cNvPr')[0]?.getAttribute('name')==='ClassSlide Answer Reveal')!;
-   expect(text(option)).toBe(optionText);expect(text(answer)).toBe(optionText);
-   expect(Number(option.getElementsByTagNameNS('*','off')[0].getAttribute('y'))/6350).toBeCloseTo(r.elements.find(e=>e.id==='option-0')!.y,3);
+   expect(text(option)).toContain(optionText);expect(text(answer)).toBe(optionText);
+   expectContentElement(doc,r.elements.find(e=>e.id==='option-0')!);
   }
   fs.mkdirSync('test-output',{recursive:true});fs.writeFileSync('test-output/question-language-order.pptx',Buffer.from(bytes));
  }finally{(globalThis as any).document=prior;}

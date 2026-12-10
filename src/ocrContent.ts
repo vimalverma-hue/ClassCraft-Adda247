@@ -1,3 +1,4 @@
+import {checkContentFileSize} from './contentLimits';
 import {officeZip,pptxText,type ExtractedFile,type Progress} from './contentFiles';
 import {createOcrReader,imageCanvas,checkAbort,needsOcr,type OcrSettings} from './ocr';
 import {pdfLines,type PdfTextItem} from './pdfContent';
@@ -8,7 +9,7 @@ import {ocrScale,hasLargePdfImage,combineNativeAndOcr,type OcrPicture} from './o
 export const imageExtensions=['png','jpg','jpeg','webp','bmp'];
 export function ocrSupported(name:string){return ['pdf','pptx','ppt',...imageExtensions].includes(name.split('.').pop()!.toLowerCase());}
 export async function extractWithOcr(bytes:Uint8Array,name:string,settings:OcrSettings,signal:AbortSignal,progress:Progress=()=>{}):Promise<ExtractedFile>{
- if(bytes.length>25*1024*1024)throw Error('Use files up to 25 MB each.');checkAbort(signal);
+ checkContentFileSize(bytes.length);checkAbort(signal);
  const reader=createOcrReader(settings,signal,progress),warnings:string[]=['OCR can misread letters, numbers and option labels. Review the extracted text and answers before making slides.'];let imageCount=0;
  const recognize=async(data:Uint8Array,picture:string,options?:OcrPicture)=>{checkAbort(signal);if(++imageCount>150)throw Error('More than 150 images. Import a smaller presentation.');let canvas:HTMLCanvasElement|undefined;try{canvas=await imageCanvas(data,picture,options);const r=await reader.recognize(canvas);if(r.confidence<60)warnings.push(`${picture.split('/').pop()}: low OCR confidence; check this text carefully.`);return r.text;}catch(e){checkAbort(signal);warnings.push(`${picture.split('/').pop()}: ${e instanceof Error?e.message:'Image could not be read'}`);return'';}finally{if(canvas){canvas.width=0;canvas.height=0;}}};
  try{

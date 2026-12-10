@@ -1,3 +1,4 @@
+import {expectContentElement} from './content-export-assertions';
 import {it,expect,vi} from 'vitest';
 import fs from 'node:fs';
 import JSZip from 'jszip';
@@ -23,6 +24,6 @@ it('exports five options and the last answer in the same two-column positions',a
  vi.stubGlobal('document',{fonts:{load:async()=>[],ready:Promise.resolve()},getElementById:()=>null,createElement:()=>({getContext:()=>null})});
  try{const p=sample(),r=resolveSlide(p,p.slides[0],templates,0),zip=await JSZip.loadAsync(await(await exportDeck(p,templates,{format:'editable',range:'all',answers:false,notes:false,clickAnswers:true},()=>{})).arrayBuffer());
   const doc=new JSDOM(await zip.file('ppt/slides/slide1.xml')!.async('string'),{contentType:'text/xml'}).window.document;
-  for(const e of r.elements.filter(e=>e.id.startsWith('option-'))){const tag=[...doc.getElementsByTagNameNS('*','cNvPr')].find(n=>n.getAttribute('name')==='ClassSlide Text '+e.id)!,shape=tag.parentElement!.parentElement!,off=shape.getElementsByTagNameNS('*','off')[0];expect(Number(off.getAttribute('x'))).toBeCloseTo(e.x*6350,0);expect(Number(off.getAttribute('y'))).toBeCloseTo(e.y*6350,0);}
+  for(const e of r.elements.filter(e=>e.id.startsWith('option-')))expectContentElement(doc,e);
  }finally{vi.unstubAllGlobals();}
 });

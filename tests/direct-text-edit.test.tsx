@@ -18,7 +18,7 @@ it.each(['dark','light'] as const)('single-click edits %s text even with an unre
   await act(async()=>root.render(<SlideCanvas slide={revealAnswer(s,resolveSlide(deck,s,templates,0))} editable onEdit={edit}/>));
   const outside=document.createElement('p');outside.textContent='Other selected text';host.appendChild(outside);const range=document.createRange();range.selectNodeContents(outside);window.getSelection()!.removeAllRanges();window.getSelection()!.addRange(range);
   for(const [id,target,text] of [['question','question','Q.1 नया सवाल / New question?'],['option-0','option-0','a. New option'],['answer-reveal','option-1','b. Edited answer']]){
-   const el=host.querySelector('[data-element="'+id+'"]') as HTMLElement;await act(async()=>el.click());expect(el.getAttribute('contenteditable')).toBe('true');
+   const el=host.querySelector('[data-element="'+id+'"]') as HTMLElement;await act(async()=>el.click());expect(el.closest('[contenteditable]')?.getAttribute('contenteditable')).toBe('true');
    await act(async()=>{el.textContent=text;el.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));});expect(edit).toHaveBeenLastCalledWith(target,text);
   }
  }finally{await act(async()=>root.unmount());host.remove();vi.restoreAllMocks();vi.unstubAllGlobals();delete(globalThis as any).IS_REACT_ACT_ENVIRONMENT;}
@@ -39,7 +39,7 @@ it.each(['dark','light'] as const)('keeps bilingual question alignment and label
    const el=host.querySelector('[data-element="'+id+'"]') as HTMLElement,before=el.textContent,colour=(el.querySelector('span[style*="color:"]') as HTMLElement)!.style.color,position=el.style.left;
    expect(colour).not.toBe('');await act(async()=>el.click());
    expect(el.textContent?.replace(/\n/g,'')).toBe(before?.replace(/\n/g,''));expect((el.querySelector('span[style*="color:"]') as HTMLElement)!.style.color).toBe(colour);expect(el.style.left).toBe(position);expect(el.style.textAlign).toBe('left');if(id==='question'){expect(el.style.paddingLeft).toBe(q.questionInset+'px');expect(el.style.textIndent).toBe(-q.questionInset!+'px');}
-   expect(el.textContent).not.toMatch(/\n[ \t]+/);expect(el.getAttribute('contenteditable')).toBe('true');
+   expect(el.textContent).not.toMatch(/\n[ \t]+/);expect(el.closest('[contenteditable]')?.getAttribute('contenteditable')).toBe('true');
    await act(async()=>el.dispatchEvent(new FocusEvent('focusout',{bubbles:true})));expect(edit).not.toHaveBeenCalled();
   }
   const el=host.querySelector('[data-element="question"]') as HTMLElement;await act(async()=>el.click());

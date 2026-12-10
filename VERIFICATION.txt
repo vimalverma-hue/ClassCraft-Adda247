@@ -1,14 +1,14 @@
-ClassCraft Adda247 — conversion and typography fix, 1 December 2026
-Latest feature baseline: 874fc1d96226efd0f003a8f77b52f03575d41c66
+ClassCraft Adda247 - unified content editing and 100 MB imports, 10 December 2026
+Baseline: b4a0ad340c93bdfdc71d74129a38f9225da149fe
 Production build: passed (TypeScript 5.9.3 / Node 24).
-Automated regression suite: 81 files, 549 tests passed.
-Actual on-device browser translator: all 322 unique Hindi fields from the supplied 100-question source completed without the letter-reference error.
-Additional native checks: 10 Hindi/English cases preserved Latin identifiers, I, quoted words, letter pairs, inequalities and paragraph boundaries.
-Reference protection is not a guarantee of linguistic accuracy; translation review remains available.
-Browser paste check: changed the previous slide to Mangal/30 pt, pasted a new MCQ, then confirmed Kokila Bold, body/options 20 pt and line spacing 1.2.
-Editable PPTX regression: Kokila Bold, 20 pt and matching line spacing verified in exported text shapes.
-New-content typography applies to MCQ, theory and as-is generation without restyling existing slides before creation.
-Passage pagination now uses the same text wrapping as the preview when there are no wrapping images.
-All prior editor features retained; no language-download feature added.
-Runtime assets (OCR, readers, emoji) generated from pinned dependencies at build.
-Credentials, local projects, debug content, caches and original hosting metadata excluded.
+Automated regression suite: 82 files, 557 tests passed.
+Document import: one shared 100 MiB file limit for UI, native readers and OCR; 300 MiB batch limit, 10 files.
+Boundary checks: exactly 100 MiB accepted, one byte over rejected before read; real PPTX over 25 MiB extracted successfully. Existing Office expanded-archive safeguards retained.
+One editable main-content surface in preview; question, options and paragraph fragments move and scale together. Header, added text, images and timer remain separate objects.
+Atomic multi-fragment editing, complete replacement paste, undo, keyword highlight and saved layer order regression checks passed.
+Editable PPTX uses one ClassSlide Content native text shape per content slide; explicit paragraph offsets and tab stops retain language alignment and option columns.
+PowerPoint native application check: exported MCQ sample opened without repair; one main content object, bilingual question alignment and two-column options visually checked.
+Answer reveal overlays remain separate animated objects; image, timer, font, colour, side-by-side and image-flow export regressions passed.
+DOMPurify transitive dependency updated to 3.5.1; npm audit: zero reported vulnerabilities.
+Prior conversion/reference safeguards and Kokila Bold 20 pt / 1.2 defaults retained. No language-download UI added.
+Runtime assets generated from pinned dependencies at build. Credentials, local projects, debug content and caches excluded.

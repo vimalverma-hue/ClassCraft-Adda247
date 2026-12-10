@@ -1,3 +1,4 @@
+import {expectContentElement} from './content-export-assertions';
 import {it,expect,vi} from 'vitest';
 import fs from 'node:fs';
 import JSZip from 'jszip';
@@ -51,6 +52,6 @@ it('preserves the marked answer across wrapped option fragments and exports thei
  try{const p=setup(),s={...blankSlide(),layout:'mcq' as const,optionsMode:'vertical' as const,correctOption:0,answerReveal:true,text:'Q1. Which explanation is correct?\nA. '+('The root absorbs water and nutrients from the soil. ').repeat(5)+'\nB. Other answer',images:[{...image,placement:{x:900,y:250,w:450,h:160,fit:'contain' as const}}]};p.slides=[s];
  const next=flowMCQContent(p,templates),r=resolveSlide(next,next.slides[0],templates,0),answers=answerOverlays(next.slides[0],r);expect(answers.length).toBeGreaterThan(1);expect(new Set(answers.map(e=>e.id)).size).toBe(answers.length);
  const zip=await JSZip.loadAsync(await(await exportDeck(next,templates,{format:'editable',range:'all',answers:false,notes:false,clickAnswers:true},()=>{})).arrayBuffer()),xml=await zip.file('ppt/slides/slide1.xml')!.async('string'),doc=new JSDOM(xml,{contentType:'text/xml'}).window.document;
- for(const e of r.elements.filter(e=>e.imageFlow&&e.kind==='text')){const shape=[...doc.getElementsByTagNameNS('*','sp')].find(s=>s.getElementsByTagNameNS('*','cNvPr')[0]?.getAttribute('name')==='ClassSlide Text '+e.id)!;expect(shape).toBeTruthy();const offset=shape.getElementsByTagNameNS('*','off')[0];expect(Number(offset.getAttribute('x'))/6350).toBeCloseTo(e.x,1);expect(Number(offset.getAttribute('y'))/6350).toBeCloseTo(e.y,1);}
+ for(const e of r.elements.filter(e=>e.imageFlow&&e.kind==='text'))expectContentElement(doc,e);
  }finally{vi.unstubAllGlobals();}
 });

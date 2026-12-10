@@ -1,6 +1,7 @@
+import {contentTextBox,transformContent,CONTENT_TEXT_BOX} from './contentTextBox';
 import {questionLines} from './questionLayout';
 import {teachingSpaceElements} from './teachingSpace';
-import {placeSlideText} from './textPlacement';
+import {placeSlideText,placeText} from './textPlacement';
 import {bindInlineEditing} from './inlineEditing';
 import {asIsLayout} from './asIsLayout';
 import {flowAroundImages,hasWrappingImages} from './imageTextFlow';
@@ -84,13 +85,15 @@ export function resolveSlide(p:Project,s:Slide,templates:TemplateSet,page:number
   const footer=[t.footer,t.teacher,t.pageNumbers?String(page+1):''].filter(Boolean).join('  ·  ');if(footer)add({id:'footer',kind:'text',text:footer,x:80,y:1022,w:1760,h:35,size:11,font:st.font,color,align:'right',lineHeight:1.1});
  }
  elements=placeSlideText(teachingSpaceElements(flowAroundImages(elements,s),s),s);
+ let contentFrame=contentTextBox(elements);
+ if(contentFrame&&s.textPlacements?.[CONTENT_TEXT_BOX]){const placed=placeText(contentFrame,s.textPlacements[CONTENT_TEXT_BOX]);elements=transformContent(elements,contentFrame,placed);contentFrame=placed;}
  if(hasWrappingImages(s)&&elements.some(e=>e.imageFlow&&e.y+e.h>contentGeometry(p,s).y+contentGeometry(p,s).h+1))warnings.push('Content exceeds available height around the image.');
  for(const layer of s.images||[]){const asset=p.assets[layer.assetId],frame=normalizeImage(layer.placement);elements.push({id:layer.id,kind:'image',src:asset?.data,...frame,imageCrop:frame.crop,imageSize:asset?[asset.width,asset.height]:undefined});}
  for(const box of s.textBoxes||[]){const e=textBoxElement(p,s,box);elements.push(e);if(e.lines!.length*box.size*2*box.lineHeight>e.h+2)warnings.push('Text box overflows. Enlarge the box or reduce its font size.');}
  const timer=slideTimer(p,s);if(timer)elements.push({id:'analog-timer',kind:'timer',timer,x:timer.x,y:timer.y,w:timer.size,h:timer.size});
  for(const e of elements)if(e.kind==='image'&&!e.src)warnings.push(`Missing image: ${e.id}. Upload it again or remove its layer.`);
  if(st.color&&contrast(st.color,t.mode==='custom'?t.background:t.variant==='dark'?'#191b1c':'#ffffff')<3)warnings.push('Low text contrast. Reset text colour or choose a lighter/darker colour.');
- return{id:s.id,elements:bindInlineEditing(s,orderedElements(elements,s.layerOrder)),warnings:[...new Set(warnings)],background:t.mode==='original'?(s.templateIndex===1?'#ffffff':t.variant==='dark'?'#191b1c':'#ffffff'):t.background,notes:s.notes,name:s.name};
+ return{id:s.id,contentFrame,elements:bindInlineEditing(s,orderedElements(elements,s.layerOrder)),warnings:[...new Set(warnings)],background:t.mode==='original'?(s.templateIndex===1?'#ffffff':t.variant==='dark'?'#191b1c':'#ffffff'):t.background,notes:s.notes,name:s.name};
 }
 function contrast(a:string,b:string){const lum=(c:string)=>{const rgb=c.replace('#','').match(/.{2}/g)?.map(v=>parseInt(v,16)/255)||[0,0,0];const x=rgb.map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return x[0]*.2126+x[1]*.7152+x[2]*.0722;};return(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);}
 

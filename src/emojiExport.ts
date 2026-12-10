@@ -15,7 +15,7 @@ async function emojiImage(text:string){
  data=canvas.toDataURL('image/png');images.set(text,data);return data;
 }
 /** Embed emoji as portable colour images, leaving surrounding words as editable native text. */
-export async function addEmojiText(slide:PptxGenJS.Slide,element:Element,name:string){
+export async function addEmojiText(slide:PptxGenJS.Slide,element:Element,name:string,imagesOnly=false){
  type Part={text:string;emoji:boolean;font:string;bold:boolean;color:string;width:number};
  const size=element.size||26,lineHeight=size*2*(element.lineHeight||1.35),lines:Part[][]=[[]];
  for(const run of highlightedRuns(element))for(const part of emojiRuns(run.text)){
@@ -28,7 +28,7 @@ export async function addEmojiText(slide:PptxGenJS.Slide,element:Element,name:st
   for(const [i,part] of parts.entries()){
    const objectName=name+' '+line+' '+i;
    if(part.emoji){const side=size*2;slide.addImage({data:await emojiImage(part.text),x:(x+(part.width-side)/2)/144,y:(y+(lineHeight-side)/2)/144,w:side/144,h:side/144,altText:part.text,objectName:objectName+' Emoji',transparency:Math.round((1-(element.opacity??1))*100)});}
-   else slide.addText(nativeText({...element,text:part.text,lines:undefined,runs:undefined,font:part.font,bold:part.bold,color:part.color,highlight:undefined,hindiFont:undefined,englishFont:undefined}),{x:x/144,y:y/144,w:(part.width+2)/144,h:lineHeight/144,fontFace:part.font,fontSize:size,bold:part.bold,color:part.color.replace('#',''),margin:0,wrap:false,breakLine:false,paraSpaceAfter:0,lineSpacing:size*(element.lineHeight||1.35),valign:'top',objectName,transparency:Math.round((1-(element.opacity??1))*100)});
+   else if(!imagesOnly)slide.addText(nativeText({...element,text:part.text,lines:undefined,runs:undefined,font:part.font,bold:part.bold,color:part.color,highlight:undefined,hindiFont:undefined,englishFont:undefined}),{x:x/144,y:y/144,w:(part.width+2)/144,h:lineHeight/144,fontFace:part.font,fontSize:size,bold:part.bold,color:part.color.replace('#',''),margin:0,wrap:false,breakLine:false,paraSpaceAfter:0,lineSpacing:size*(element.lineHeight||1.35),valign:'top',objectName,transparency:Math.round((1-(element.opacity??1))*100)});
    x+=part.width;
   }
  }

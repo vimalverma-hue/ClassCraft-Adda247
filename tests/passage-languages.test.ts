@@ -1,3 +1,4 @@
+import {expectContentElement} from './content-export-assertions';
 import {it,expect,vi} from 'vitest';
 import fs from 'node:fs';
 import JSZip from 'jszip';
@@ -87,6 +88,6 @@ it('exports translated directions/passages and every option in the same continua
   const t=structuredClone(templates);for(const v of ['dark','light'] as const)for(const s of t[v].slides)for(const item of s.items)if(item.src)item.src='data:image/jpeg;base64,'+fs.readFileSync('public'+item.src).toString('base64');
   const p=deck('before'),entries=await translateEntries(languageEntries(p),'both',translate,signal(),()=>{}),next=applyLanguageEntries(p,entries,'both',t);
   const blob=await exportDeck(next,t,{format:'editable',range:'all',answers:false,notes:false},()=>{}),zip=await JSZip.loadAsync(await blob.arrayBuffer());expect(zip.file(/^ppt\/slides\/slide\d+\.xml$/)).toHaveLength(next.slides.length);
-  for(const [i,s] of next.slides.entries()){const doc=new JSDOM(await zip.file(`ppt/slides/slide${i+1}.xml`)!.async('string'),{contentType:'text/xml'}).window.document,text=compact([...doc.getElementsByTagNameNS('*','t')].map(n=>n.textContent).join(' '));for(const e of resolveSlide(next,s,t,i).elements.filter(e=>e.id==='body'||e.id==='passage'||e.id==='question'||e.id.startsWith('option-')))expect(text.replace(/\s/g,'')).toContain((e.lines?.join(' ')||e.text||'').replace(/\s/g,''));}
+  for(const [i,s] of next.slides.entries()){const doc=new JSDOM(await zip.file(`ppt/slides/slide${i+1}.xml`)!.async('string'),{contentType:'text/xml'}).window.document,text=compact([...doc.getElementsByTagNameNS('*','t')].map(n=>n.textContent).join(' '));for(const e of resolveSlide(next,s,t,i).elements.filter(e=>e.id==='body'||e.id==='passage'||e.id==='question'||e.id.startsWith('option-')))expectContentElement(doc,e);}
  }finally{vi.unstubAllGlobals();}
 });

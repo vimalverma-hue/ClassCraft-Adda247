@@ -59,7 +59,7 @@ it('exports a stacked editable MCQ and reveals its combined bilingual answer on 
  vi.stubGlobal('document',{fonts:{load:async()=>[],ready:Promise.resolve()},getElementById:()=>null,createElement:()=>({getContext:()=>null})});
  try{const p=sample(),zip=await JSZip.loadAsync(await(await exportDeck(p,templates,{format:'editable',range:'all',answers:false,notes:false,clickAnswers:true},()=>{})).arrayBuffer()),xml=await zip.file('ppt/slides/slide1.xml')!.async('string');
  const d=new JSDOM(xml,{contentType:'text/xml'}).window.document,shapes=[...d.getElementsByTagNameNS('*','cNvPr')],answers=shapes.filter(e=>e.getAttribute('name')==='ClassSlide Answer Reveal');
- expect(shapes.some(e=>e.getAttribute('name')==='ClassSlide Text question-translation')).toBe(false);expect(shapes.some(e=>e.getAttribute('name')==='ClassSlide Text question')).toBe(true);expect(answers).toHaveLength(1);expect(xml).toContain('भारत');expect(xml).toContain('capital');expect(xml).toContain('Delhi');
+ expect(shapes.some(e=>e.getAttribute('name')==='ClassSlide Text question-translation')).toBe(false);expect(shapes.some(e=>e.getAttribute('name')==='ClassSlide Content')).toBe(true);expect(answers).toHaveLength(1);expect(xml).toContain('भारत');expect(xml).toContain('capital');expect(xml).toContain('Delhi');
  for(const e of answers)expect(xml).toContain('spid="'+e.getAttribute('id')+'"');
  expect([...d.getElementsByTagNameNS('*','cTn')].filter(e=>e.getAttribute('nodeType')==='clickEffect')).toHaveLength(1);
  }finally{vi.unstubAllGlobals();}

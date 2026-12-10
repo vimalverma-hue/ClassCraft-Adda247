@@ -46,7 +46,7 @@ it('exports lowercase labels and edited question/option text as editable PowerPo
   const t=structuredClone(templates);for(const variant of ['dark','light'] as const)for(const s of t[variant].slides)for(const item of s.items)if(item.src)item.src='data:image/jpeg;base64,'+fs.readFileSync('public'+item.src).toString('base64');
   const p=createMCQDeck({...newProject(),source},t).project;p.slides[0].edits={'question':'Q.1 संशोधित प्रश्न / Edited question?','option-0':'a. नया / New'};
   const blob=await exportDeck(p,t,{format:'editable',range:'all',answers:false,notes:false},()=>{}),bytes=await blob.arrayBuffer(),zip=await JSZip.loadAsync(bytes),xml=await zip.file('ppt/slides/slide1.xml')!.async('string'),doc=new JSDOM(xml,{contentType:'text/xml'}).window.document;
-  for(const id of ['question',...words.map((_,i)=>'option-'+i)])expect(xml).toContain('ClassSlide Text '+id);
+  expect([...doc.getElementsByTagNameNS('*','cNvPr')].filter(n=>n.getAttribute('name')==='ClassSlide Content')).toHaveLength(1);
   const text=[...doc.getElementsByTagNameNS('*','t')].map(n=>n.textContent).join('');expect(text).toContain('Q.1 संशोधित प्रश्न / Edited question?');expect(text).toContain('a. नया / New');for(let i=1;i<words.length;i++)expect(text).toContain(String.fromCharCode(97+i)+'. '+words[i]);
   fs.mkdirSync('test-output',{recursive:true});fs.writeFileSync('test-output/lowercase-options.pptx',Buffer.from(bytes));
  }finally{vi.unstubAllGlobals();}

@@ -1,3 +1,5 @@
+import {expectContentElement} from './content-export-assertions';
+import {isContentText} from '../src/contentTextBox';
 import {it,expect,vi} from 'vitest';
 import fs from 'node:fs';
 import JSZip from 'jszip';
@@ -17,7 +19,7 @@ it('preserves paragraph/header line heights, transparent table rows and explicit
   const zip=await JSZip.loadAsync(await(await exportDeck(p,templates,{format:'editable',range:'all',answers:false,notes:false},()=>{})).arrayBuffer());
   const doc=new JSDOM(await zip.file('ppt/slides/slide1.xml')!.async('string'),{contentType:'text/xml'}).window.document;
   for(const e of resolveSlide(p,p.slides[0],templates,0).elements.filter(e=>e.kind==='text')){
-   const tag=[...doc.getElementsByTagNameNS('*','cNvPr')].find(n=>n.getAttribute('name')==='ClassSlide Text '+e.id)!,shape=tag.parentElement!.parentElement!;
+   if(isContentText(e)){expectContentElement(doc,e);continue;}const tag=[...doc.getElementsByTagNameNS('*','cNvPr')].find(n=>n.getAttribute('name')==='ClassSlide Text '+e.id)!,shape=tag.parentElement!.parentElement!;
    expect(shape.getElementsByTagNameNS('*','bodyPr')[0].getAttribute('wrap')).toBe('none');
    for(const spacing of shape.getElementsByTagNameNS('*','lnSpc'))expect(spacing.getElementsByTagNameNS('*','spcPts')[0].getAttribute('val')).toBe(String(Math.round((e.size||p.style.size)*(e.lineHeight||1.35)*100)));
   }

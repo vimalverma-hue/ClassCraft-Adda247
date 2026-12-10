@@ -1,3 +1,4 @@
+import {checkContentFileSize,MAX_CONTENT_BATCH_BYTES,MAX_CONTENT_FILES} from './contentLimits';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Upload,FileText,X} from 'lucide-react';
 import {contentExtensions,type ExtractedFile} from './contentFiles';
@@ -10,10 +11,10 @@ export function ContentImport({children,onImport}:{children:ReactNode;onImport:(
  const[includeImages,setIncludeImages]=useState(true),[excluded,setExcluded]=useState<string[]>([]);
  useEffect(()=>()=>{job.current++;abortRead.current?.();worker.current?.terminate();},[]);
  async function read(list:File[]){
-  if(!list.length)return;setError('');if(list.length>10||list.reduce((sum,f)=>sum+f.size,0)>75*1024*1024){setError('Import up to 10 files, 75 MB total, and 25 MB per file.');return;}abortRead.current?.();const currentJob=++job.current;setBusy('Opening documents…');
+  if(!list.length)return;setError('');if(list.length>MAX_CONTENT_FILES||list.reduce((sum,f)=>sum+f.size,0)>MAX_CONTENT_BATCH_BYTES){setError('Import up to 10 files, 300 MB total, and 100 MB per file.');return;}abortRead.current?.();const currentJob=++job.current;setBusy('Opening documents…');
   const extracted:ExtractedFile[]=[];const failed:string[]=[];
   for(const file of list){if(currentJob!==job.current)break;try{
-   if(file.size>25*1024*1024)throw Error('File exceeds 25 MB.');const bytes=await file.arrayBuffer();if(currentJob!==job.current)break;
+   checkContentFileSize(file.size);const bytes=await file.arrayBuffer();if(currentJob!==job.current)break;
    const ext=file.name.split('.').pop()!.toLowerCase();
    let imported:{images:ImportedImage[];warnings:string[]}={images:[],warnings:[]};
    if(includeImages){const controller=new AbortController();abortRead.current=()=>controller.abort();try{imported=await extractDocumentImages(new Uint8Array(bytes),file.name,controller.signal,message=>{if(currentJob===job.current)setBusy(file.name+' · '+message);});}catch(e){if(controller.signal.aborted)throw e;imported.warnings.push('Images: '+(e instanceof Error?e.message:String(e)));}finally{if(currentJob===job.current)abortRead.current=null;}}

@@ -1,3 +1,4 @@
+import {expectContentElement,readContentFragments} from './content-export-assertions';
 import {it,expect,vi} from 'vitest';
 import fs from 'node:fs';
 import JSZip from 'jszip';
@@ -26,9 +27,8 @@ it('exports a native hanging indent with the same width while keeping the questi
   const p=newProject();p.theme.mode='custom';p.slides=[{...blankSlide(),layout:'mcq',text:text+'\nA. Yes\nB. No',textPlacements:{question:{dx:30,dy:20,scale:.8}}}];
   const q=resolveSlide(p,p.slides[0],templates,0).elements.find(e=>e.id==='question')!,blob=await exportDeck(p,templates,{format:'editable',range:'all',answers:false,notes:false},()=>{});
   const zip=await JSZip.loadAsync(await blob.arrayBuffer()),doc=new JSDOM(await zip.file('ppt/slides/slide1.xml')!.async('string'),{contentType:'text/xml',url:'http://localhost/'}).window.document;
-  const boxes=[...doc.getElementsByTagNameNS('*','sp')].filter(s=>s.getElementsByTagNameNS('*','cNvPr')[0]?.getAttribute('name')==='ClassSlide Text question');expect(boxes).toHaveLength(1);
-  const paragraphs=[...boxes[0].getElementsByTagNameNS('*','pPr')];expect(paragraphs).toHaveLength(q.lines!.length);
-  const inset=Math.round(q.questionInset!*6350);paragraphs.forEach((p,i)=>{expect(p.getAttribute('marL')).toBe(String(inset));expect(p.getAttribute('indent')).toBe(String(i?0:-inset));});
+  const boxes=[...doc.getElementsByTagNameNS('*','sp')].filter(s=>s.getElementsByTagNameNS('*','cNvPr')[0]?.getAttribute('name')==='ClassSlide Content');expect(boxes).toHaveLength(1);
+  expectContentElement(doc,q);const fragments=readContentFragments(doc);expect(fragments[0].x).toBeCloseTo(q.x,3);expect(fragments[1].x).toBeCloseTo(q.x+q.questionInset!,3);
   expect(boxes[0].textContent).toContain('निम्नलिखित');expect(boxes[0].textContent).toContain('Which of the following');
  }finally{vi.unstubAllGlobals();}
 });

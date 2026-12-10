@@ -1,3 +1,4 @@
+import {expectContentElement} from './content-export-assertions';
 import {it,expect} from 'vitest';
 import fs from 'node:fs';
 import JSZip from 'jszip';
@@ -49,12 +50,7 @@ it('exports both heading and body orders with preview positions and fonts in dar
   const zip=await JSZip.loadAsync(await(await exportDeck(p,templates,{format:'editable',range:'all',answers:false,notes:false},()=>{})).arrayBuffer());
   for(const [i,s] of p.slides.entries()){
    const doc=new JSDOM(await zip.file(`ppt/slides/slide${i+1}.xml`)!.async('string'),{contentType:'text/xml'}).window.document,r=resolveSlide(p,s,templates,i);
-   for(const e of r.elements.filter(e=>/^theory-(title|item)/.test(e.id))){
-    const shape=[...doc.getElementsByTagNameNS('*','sp')].find(shape=>shape.getElementsByTagNameNS('*','cNvPr')[0]?.getAttribute('name')==='ClassSlide Text '+e.id)!;
-    expect([...shape.getElementsByTagNameNS('*','t')].map(n=>n.textContent).join('')).toBe(e.lines!.join('\n'));
-    expect(Number(shape.getElementsByTagNameNS('*','off')[0].getAttribute('y'))/6350).toBeCloseTo(e.y,3);
-    expect([...shape.getElementsByTagNameNS('*','latin')].some(n=>n.getAttribute('typeface')===(e.id.endsWith('-en')?'Aptos':'Mangal'))).toBe(true);
-   }
+   for(const e of r.elements.filter(e=>/^theory-(title|item)/.test(e.id)))expectContentElement(doc,e);
   }
  }finally{(globalThis as any).document=prior;}
 });

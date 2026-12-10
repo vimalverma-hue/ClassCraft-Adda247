@@ -36,21 +36,21 @@ const clock=(host:HTMLElement)=>host.querySelector('.preview-frame [aria-label="
 
 it('moves and resizes selected slide text directly, commits only on release and supports undo/reset',async()=>{
  const c=await mount();try{
-  const question=()=>c.host.querySelector('.preview-frame [data-element="question"]') as HTMLElement,controls=()=>c.host.querySelector('.preview-frame [data-text-transform="question"]') as HTMLElement;
-  await act(async()=>question().click());expect(question().getAttribute('contenteditable')).toBe('true');expect(controls()).not.toBeNull();expect(c.host.querySelector('[role="dialog"]')).toBeNull();
-  await act(async()=>vi.advanceTimersByTimeAsync(500));const before=state.saved.at(-1)!,other=c.host.querySelector('.preview-frame [data-element="option-0"]')!.getAttribute('style');
+  const question=()=>c.host.querySelector('.preview-frame [data-element="question"]') as HTMLElement,controls=()=>c.host.querySelector('.preview-frame [data-text-transform="slide-content"]') as HTMLElement;
+  await act(async()=>question().click());expect(question().closest('[contenteditable]')?.getAttribute('contenteditable')).toBe('true');expect(controls()).not.toBeNull();expect(c.host.querySelector('[role="dialog"]')).toBeNull();
+  await act(async()=>vi.advanceTimersByTimeAsync(500));const before=state.saved.at(-1)!,other=c.host.querySelector('.preview-frame [data-element="option-0"]') as HTMLElement,otherPosition={left:other.style.left,top:other.style.top};
   await pointer(controls().querySelector('[aria-label="Move selected text"]') as HTMLElement,'pointerdown',100,100);await pointer(controls(),'pointermove',140,120);
-  expect(parseFloat(question().style.left)).toBe(180);expect(state.saved.at(-1)).toBe(before);expect(c.host.querySelector('.preview-frame [data-element="option-0"]')!.getAttribute('style')).toBe(other);
-  await pointer(controls(),'pointerup',140,120);await act(async()=>vi.advanceTimersByTimeAsync(500));expect(state.saved.at(-1)!.slides[2].textPlacements?.question).toMatchObject({dx:100,dy:50,scale:1});expect(state.saved.at(-1)!.slides[2].text).toBe(before.slides[2].text);
+  expect(parseFloat((c.host.querySelector('[data-content-textbox]') as HTMLElement).style.left)).toBe(160);expect(state.saved.at(-1)).toBe(before);expect({left:other.style.left,top:other.style.top}).toEqual(otherPosition);
+  await pointer(controls(),'pointerup',140,120);await act(async()=>vi.advanceTimersByTimeAsync(500));expect(state.saved.at(-1)!.slides[2].textPlacements?.['slide-content']).toMatchObject({dx:80,dy:50,scale:1});expect(state.saved.at(-1)!.slides[2].text).toBe(before.slides[2].text);
   const size=parseFloat(question().style.fontSize);await pointer(controls().querySelector('[aria-label="Resize selected text se"]') as HTMLElement,'pointerdown',100,100);await pointer(controls(),'pointermove',60,90);expect(parseFloat(question().style.fontSize)).toBeLessThan(size);await pointer(controls(),'pointerup',60,90);await act(async()=>vi.advanceTimersByTimeAsync(500));
-  expect(state.saved.at(-1)!.slides[2].textPlacements!.question.scale).toBeLessThan(1);await act(async()=>(c.host.querySelector('[aria-label="Undo"]') as HTMLElement).click());expect(parseFloat(question().style.fontSize)).toBe(size);
-  await act(async()=>(controls().querySelector('[aria-label="Reset text position and size"]') as HTMLElement).click());expect(question().style.left).toBe('80px');expect(parseFloat(question().style.fontSize)).toBe(size);
+  expect(state.saved.at(-1)!.slides[2].textPlacements!['slide-content'].scale).toBeLessThan(1);await act(async()=>(c.host.querySelector('[aria-label="Undo"]') as HTMLElement).click());expect(parseFloat(question().style.fontSize)).toBe(size);
+  await act(async()=>(controls().querySelector('[aria-label="Reset text position and size"]') as HTMLElement).click());expect((c.host.querySelector('[data-content-textbox]') as HTMLElement).style.left).toBe('80px');expect(parseFloat(question().style.fontSize)).toBe(size);
  }finally{await c.close();}
 });
 it('cancels native text drags, preserves inline editing and hides handles in Present',async()=>{
- const c=await mount();try{const q=()=>c.host.querySelector('.preview-frame [data-element="question"]') as HTMLElement;await act(async()=>q().click());const control=c.host.querySelector('.preview-frame [data-text-transform="question"]') as HTMLElement;
-  await pointer(control.querySelector('[aria-label="Move selected text"]') as HTMLElement,'pointerdown',100,100);await pointer(control,'pointermove',160,150);await pointer(control,'pointercancel',160,150);expect(q().style.left).toBe('80px');
-  await act(async()=>q().click());expect(q().getAttribute('contenteditable')).toBe('true');await act(async()=>{q().textContent='Q1. Edited question';q().dispatchEvent(new FocusEvent('focusout',{bubbles:true}));});expect(q().textContent).toContain('Edited question');
+ const c=await mount();try{const q=()=>c.host.querySelector('.preview-frame [data-element="question"]') as HTMLElement;await act(async()=>q().click());const control=c.host.querySelector('.preview-frame [data-text-transform="slide-content"]') as HTMLElement;
+  await pointer(control.querySelector('[aria-label="Move selected text"]') as HTMLElement,'pointerdown',100,100);await pointer(control,'pointermove',160,150);await pointer(control,'pointercancel',160,150);expect((c.host.querySelector('[data-content-textbox]') as HTMLElement).style.left).toBe('80px');
+  await act(async()=>q().click());expect(q().closest('[contenteditable]')?.getAttribute('contenteditable')).toBe('true');await act(async()=>{q().textContent='Q1. Edited question';q().dispatchEvent(new FocusEvent('focusout',{bubbles:true}));});expect(q().textContent).toContain('Edited question');
   await act(async()=>button(c.host,'Present').click());expect(c.host.querySelector('.presentation-overlay')).not.toBeNull();expect(c.host.querySelector('.presentation-overlay [data-text-transform]')).toBeNull();
  }finally{await c.close();}
 });
@@ -260,9 +260,9 @@ it('finishes an inline text edit before applying its selected keyword, without l
  const c=await mount();try{
   await act(async()=>button(c.host,'Text').click());const question=c.host.querySelector('.preview-frame [data-element="question"]') as HTMLElement;
   await act(async()=>question.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})));await act(async()=>vi.advanceTimersByTimeAsync(1));
-  expect(document.activeElement).toBe(question);question.textContent='Q.1 नई दिल्ली / New Delhi?';Object.defineProperty(question,'innerText',{configurable:true,get:()=>question.textContent});
+  expect(document.activeElement).toBe(question.closest('[data-content-textbox]'));question.textContent='Q.1 नई दिल्ली / New Delhi?';Object.defineProperty(question,'innerText',{configurable:true,get:()=>question.textContent});
   await selectText(question,'नई दिल्ली');await act(async()=>button(c.host,'Highlight').click());
-  expect(question.getAttribute('contenteditable')).toBe('false');expect(question.textContent).toContain('New Delhi?');expect(question.querySelector('mark')?.textContent).toBe('नई दिल्ली');
+  const updated=c.host.querySelector('.preview-frame [data-element="question"]') as HTMLElement;expect(updated.closest('[contenteditable]')?.getAttribute('contenteditable')).toBe('false');expect(updated.textContent).toContain('New Delhi?');expect(updated.querySelector('mark')?.textContent).toBe('नई दिल्ली');
   await act(async()=>vi.advanceTimersByTimeAsync(500));expect(state.saved.at(-1)!.slides[2].edits.question).toBe('Q.1 नई दिल्ली / New Delhi?');
  }finally{await c.close();}
 });
@@ -578,7 +578,7 @@ it('edits Hindi/English questions, options and headers on a single click and nav
  state.project!.theme.headerText='Class header';const c=await mount();try{
   for(const [id,text] of [['question','Q.1 संशोधित प्रश्न / Edited question?'],['option-0','A) नया विकल्प / New option'],['heading','नई कक्षा / New class']]){
    const el=c.host.querySelector('.preview-frame [data-element="'+id+'"]') as HTMLElement;
-   await act(async()=>el.click());expect(el.getAttribute('contenteditable')).toBe('true');
+   await act(async()=>el.click());expect(el.closest('[contenteditable]')?.getAttribute('contenteditable')).toBe('true');
    await act(async()=>{el.textContent=text;el.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));});
    await act(async()=>vi.advanceTimersByTimeAsync(500));expect(state.saved.at(-1)!.slides[2].edits[id]).toBe(text);
   }
@@ -602,7 +602,7 @@ it('changes selected image/text stacking without selection changing the order, a
   const select=c.host.querySelector('select[aria-label="Select image or text"]') as HTMLSelectElement;
   await act(async()=>{select.value=boxId;select.dispatchEvent(new Event('change',{bubbles:true}));});await act(async()=>button(c.host,'Send to Back').click());expect(domOrder()[0]).toBe(boxId);
   await act(async()=>button(c.host,'Bring to Front').click());expect(domOrder().at(-1)).toBe(boxId);
-  await act(async()=>{select.value='question';select.dispatchEvent(new Event('change',{bubbles:true}));});await act(async()=>button(c.host,'Bring to Front').click());expect(domOrder().at(-1)).toBe('question');
+  await act(async()=>{select.value='slide-content';select.dispatchEvent(new Event('change',{bubbles:true}));});await act(async()=>button(c.host,'Bring to Front').click());expect(domOrder().at(-1)).toBe('slide-content');
  }finally{await c.close();}
 });
 it('uses All slides for linked layer order, preserves fixed slides and disables order controls for locked selections',async()=>{
@@ -717,7 +717,7 @@ it('sets independent question colours using selected/all scope without recolouri
   expect(saved.style).toMatchObject({questionHindiColor:'#ff99cc',questionEnglishColor:'#99ddff'});
   expect(saved.slides.every(s=>s.style.questionHindiColor==='#ff99cc'&&s.style.questionEnglishColor==='#99ddff')).toBe(true);
   const q=c.host.querySelector('.preview-frame [data-element="question"]') as HTMLElement;
-  await act(async()=>q.click());expect(q.getAttribute('contenteditable')).toBe('true');
+  await act(async()=>q.click());expect(q.closest('[contenteditable]')?.getAttribute('contenteditable')).toBe('true');
   expect(questionRuns().find(r=>r.textContent?.includes('भारत'))?.style.color).toBe('rgb(255, 153, 204)');
   await act(async()=>q.dispatchEvent(new FocusEvent('focusout',{bubbles:true})));
   await act(async()=>(c.host.querySelector('[aria-label="Reset Hindi question colour"]') as HTMLButtonElement).click());
@@ -766,7 +766,7 @@ it('switches bilingual question and option order from Layout using selected/all 
   expect(question().textContent).toBe('Q.1 भारत की राजधानी\nCapital of India?');
   await chooseSlide(c.host,'Second question');expect(question().textContent).toBe('Q.2 भारत की राजधानी\nCapital of India?');
   await choose('en-first');expect(question().textContent).toBe('Q.2 Capital of India?\nभारत की राजधानी');
-  const q=question();await act(async()=>q.click());expect(q.getAttribute('contenteditable')).toBe('true');
+  const q=question();await act(async()=>q.click());expect(q.closest('[contenteditable]')?.getAttribute('contenteditable')).toBe('true');
   expect(q.textContent).toBe('Q.2 Capital of India?\nभारत की राजधानी');
   await act(async()=>q.dispatchEvent(new FocusEvent('focusout',{bubbles:true})));
   await choose('hi-first');expect(question().textContent).toBe('Q.2 भारत की राजधानी\nCapital of India?');
@@ -819,7 +819,7 @@ it('edits the clicked language inline without overlays and moves the whole pair 
  const p=state.project!;p.style.contentPlacement='side-by-side';p.slides[2]={...p.slides[2],layout:'theory',theory:{title:''},text:'पहला बिंदु।\nFirst point.\n\nदूसरा बिंदु।\nSecond point.\n\nतीसरा बिंदु।\nThird point.'};
  const c=await mount();try{
   const e=c.host.querySelector('.preview-frame [data-element="theory-item-1-en"]') as HTMLElement,prior=e.textContent,top=e.style.top;
-  await act(async()=>e.click());expect(e.getAttribute('contenteditable')).toBe('true');expect(e.textContent).toBe(prior);expect(e.style.top).toBe(top);expect(e.style.height).not.toBe('auto');
+  await act(async()=>e.click());expect(e.closest('[contenteditable]')?.getAttribute('contenteditable')).toBe('true');expect(e.textContent).toBe(prior);expect(e.style.top).toBe(top);expect(e.style.height).not.toBe('auto');
   expect(c.host.querySelector('[aria-label="Selected content"]')).not.toBeNull();expect(c.host.querySelectorAll('.preview-frame [contenteditable="true"]')).toHaveLength(1);expect(c.host.querySelector('[role="dialog"]')).toBeNull();
   await act(async()=>{e.textContent='Edited second point.';e.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));});await act(async()=>vi.advanceTimersByTimeAsync(500));
   expect(c.host.querySelector('.preview-frame')!.textContent).toContain('दूसरा');
@@ -837,5 +837,36 @@ it('creates all paragraph teaching spaces from the upper toolbar in one undoable
   const all=button(c.host,'All Paragraphs');expect(all.closest('[aria-label="Selected content"]')).not.toBeNull();expect(all.classList.contains('teaching-space-action')).toBe(true);
   await act(async()=>all.click());await act(async()=>vi.advanceTimersByTimeAsync(500));expect(state.saved.at(-1)!.slides).toHaveLength(count+2);expect(state.saved.at(-1)!.slides.filter(s=>s.teachingSpace)).toHaveLength(2);
   await act(async()=>(c.host.querySelector('[aria-label="Undo"]') as HTMLElement).click());await act(async()=>vi.advanceTimersByTimeAsync(500));expect(state.saved.at(-1)!.slides).toHaveLength(count);
+ }finally{await c.close();}
+});
+
+
+it('edits question and options in one surface and undoes the complete content edit together',async()=>{
+ const c=await mount();try{
+  const surface=()=>c.host.querySelector('.preview-frame [data-content-textbox]') as HTMLElement;
+  const before=state.project!.slides[2].text;
+  await act(async()=>surface().querySelector<HTMLElement>('[data-element="question"]')!.click());
+  expect(c.host.querySelectorAll('.preview-frame [aria-label="Edit slide content"]')).toHaveLength(1);
+  expect(surface().querySelector('[role="textbox"]')).toBeNull();
+  await act(async()=>{
+   surface().querySelector('[data-element="question"]')!.textContent='Q.1 संशोधित प्रश्न / Updated question?';
+   surface().querySelector('[data-element="option-0"]')!.textContent='A. संशोधित उत्तर / Updated answer';
+   surface().dispatchEvent(new FocusEvent('focusout',{bubbles:true}));
+  });
+  await act(async()=>vi.advanceTimersByTimeAsync(500));
+  const changed=state.saved.at(-1)!.slides[2];expect(changed.edits.question).toContain('Updated question');expect(changed.edits['option-0']).toContain('Updated answer');expect(changed.timer).toEqual(state.project!.slides[2].timer);
+  await act(async()=>(c.host.querySelector('[aria-label="Undo"]') as HTMLElement).click());await act(async()=>vi.advanceTimersByTimeAsync(500));
+  expect(state.saved.at(-1)!.slides[2].text).toBe(before);expect(state.saved.at(-1)!.slides[2].edits).toEqual(state.project!.slides[2].edits);
+ }finally{await c.close();}
+});
+
+it('keeps a complete replacement pasted into the content box and parses its new options',async()=>{
+ const c=await mount();try{
+  const root=c.host.querySelector('.preview-frame [data-content-textbox]') as HTMLElement;
+  await act(async()=>root.click());
+  await act(async()=>{root.textContent='Q.1 Replacement question?\nA. First answer\nB. Second answer';root.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));});
+  await act(async()=>vi.advanceTimersByTimeAsync(500));
+  const saved=state.saved.at(-1)!.slides[2];expect(saved.text).toContain('Replacement question?');expect(saved.text).toContain('Second answer');expect(saved.correctOption).toBeUndefined();
+  expect(c.host.querySelector('.preview-frame [data-element="option-1"]')?.textContent).toContain('Second answer');
  }finally{await c.close();}
 });

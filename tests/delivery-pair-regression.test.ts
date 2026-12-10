@@ -1,3 +1,4 @@
+import {expectContentElement,readContentFragments} from './content-export-assertions';
 import {it,expect,vi} from 'vitest';
 import fs from 'node:fs';
 import JSZip from 'jszip';
@@ -57,9 +58,9 @@ it('exports repaired matching pairs and picture positions using the same layout 
  try{const p=autoFlowTheory(oldOffsetDeck('theory')),zip=await JSZip.loadAsync(await(await exportDeck(p,templates,{format:'editable',range:'all',answers:false,notes:false,clickAnswers:true},()=>{})).arrayBuffer());const contents:string[]=[];
   for(const [i,s] of p.slides.entries()){
    const xml=await zip.file('ppt/slides/slide'+(i+1)+'.xml')!.async('string'),doc=new JSDOM(xml,{contentType:'text/xml'}).window.document;
-   contents.push(compact([...doc.getElementsByTagNameNS('*','t')].map(n=>n.textContent).join(' ')));
+   const fragments=readContentFragments(doc);contents.push(compact([fragments.filter(f=>f.x<960).map(f=>f.text).join(' '),fragments.filter(f=>f.x>=960).map(f=>f.text).join(' ')].join(' ')));
    for(const e of resolveSlide(p,s,templates,i).elements.filter(e=>e.id.startsWith('theory-item-')||e.id==='delivery-image')){
-    const name=e.kind==='image'?'ClassSlide Content Image '+e.id:'ClassSlide Text '+e.id,node=[...doc.getElementsByTagNameNS('*','cNvPr')].find(n=>n.getAttribute('name')===name)!;expect(node).toBeTruthy();const off=node.parentElement!.parentElement!.getElementsByTagNameNS('*','off')[0];expect(Number(off.getAttribute('x'))/6350).toBeCloseTo(e.x,1);expect(Number(off.getAttribute('y'))/6350).toBeCloseTo(e.y,1);
+    if(e.kind==='text'){expectContentElement(doc,e);continue;}const name=e.kind==='image'?'ClassSlide Content Image '+e.id:'ClassSlide Text '+e.id,node=[...doc.getElementsByTagNameNS('*','cNvPr')].find(n=>n.getAttribute('name')===name)!;expect(node).toBeTruthy();const off=node.parentElement!.parentElement!.getElementsByTagNameNS('*','off')[0];expect(Number(off.getAttribute('x'))/6350).toBeCloseTo(e.x,1);expect(Number(off.getAttribute('y'))/6350).toBeCloseTo(e.y,1);
    }
   }
   for(const pair of deliveryPairs){const en=contents.findIndex(c=>c.includes(compact(pair.en))),hi=contents.findIndex(c=>c.includes(compact(pair.hi)));expect(en).toBeGreaterThanOrEqual(0);expect(hi).toBe(en);}
