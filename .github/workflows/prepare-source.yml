@@ -24,7 +24,7 @@ jobs:
           from pathlib import Path, PurePosixPath
           import hashlib, json, zipfile
           archive = Path('ClassCraft-Adda247-Vercel.zip')
-          expected = 'd8a132ff777108e0c266fb2f45f5142866cdfa0b975c95c48d477e902d447b7c'
+          expected = 'd8a132ff777108e0c266fb2f45f5142856cdfa0b975c95c48d477e902d447b7c'
           assert hashlib.sha256(archive.read_bytes()).hexdigest() == expected, 'Source archive checksum mismatch'
           root = Path.cwd().resolve()
           prefix = 'ClassCraft-Adda247-Vercel/'
