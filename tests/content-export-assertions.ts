@@ -3,8 +3,9 @@ import type {Element as SlideElement} from '../src/model';
 import {paragraphRunLines} from '../src/paragraphLayout';
 import {measure} from '../src/parser';
 export function readContentFragments(doc:Document){
- const shapes=[...doc.getElementsByTagNameNS('*','sp')].filter(s=>s.getElementsByTagNameNS('*','cNvPr')[0]?.getAttribute('name')==='ClassSlide Content');expect(shapes).toHaveLength(1);
- const shape=shapes[0],off=shape.getElementsByTagNameNS('*','off')[0],originX=Number(off.getAttribute('x'))/6350;
+ const shapes=[...doc.getElementsByTagNameNS('*','sp')].filter(s=>s.getElementsByTagNameNS('*','cNvPr')[0]?.getAttribute('name')?.match(/^ClassSlide Content(?: slide-content-(?:left|right))?$/));expect(shapes.length).toBeGreaterThan(0);
+ return shapes.flatMap(shape=>{
+ const off=shape.getElementsByTagNameNS('*','off')[0],originX=Number(off.getAttribute('x'))/6350;
  let y=Number(off.getAttribute('y'))/6350;
  const result:{x:number;y:number;text:string;fonts:string[];sizes:number[];colours:string[]}[]=[];
  for(const paragraph of shape.getElementsByTagNameNS('*','p')){
@@ -16,7 +17,7 @@ export function readContentFragments(doc:Document){
   }
   result.push(...parts);y+=Number(props.getElementsByTagNameNS('*','lnSpc')[0].getElementsByTagNameNS('*','spcPts')[0].getAttribute('val'))/50+Number(props.getElementsByTagNameNS('*','spcAft')[0]?.getElementsByTagNameNS('*','spcPts')[0]?.getAttribute('val')||0)/50;
  }
- return result;
+ return result;});
 }
 export function expectContentElement(doc:Document,e:SlideElement){
  const actual=readContentFragments(doc);

@@ -1,4 +1,4 @@
-import {contentTextBox,transformContent,CONTENT_TEXT_BOX} from './contentTextBox';
+import {contentTextGroups,contentTextBox,transformContent,CONTENT_TEXT_BOX} from './contentTextBox';
 import {questionLines} from './questionLayout';
 import {teachingSpaceElements} from './teachingSpace';
 import {placeSlideText,placeText} from './textPlacement';
@@ -85,8 +85,11 @@ export function resolveSlide(p:Project,s:Slide,templates:TemplateSet,page:number
   const footer=[t.footer,t.teacher,t.pageNumbers?String(page+1):''].filter(Boolean).join('  ·  ');if(footer)add({id:'footer',kind:'text',text:footer,x:80,y:1022,w:1760,h:35,size:11,font:st.font,color,align:'right',lineHeight:1.1});
  }
  elements=placeSlideText(teachingSpaceElements(flowAroundImages(elements,s),s),s);
+ const divider=elements.find(e=>e.id==='language-divider');
+ if(divider){const g=contentGeometry(p,s);for(const group of contentTextGroups(elements)){if(group.id===CONTENT_TEXT_BOX)continue;const left=group.id.endsWith('-left'),bounds={x:left?g.x:divider.x+33,y:g.y,w:left?divider.x-31-g.x:g.x+g.w-divider.x-33,h:g.h},frame=contentTextBox(group.parts)!;const target=placeText({...frame,id:group.id,textBounds:s.textPlacements?.[group.id]?bounds:{...bounds,h:Math.max(bounds.h,frame.h)}},s.textPlacements?.[group.id]||{dx:0,dy:0,scale:1});const transformed=transformContent(group.parts,frame,target).map(e=>({...e,textBounds:bounds}));elements=elements.map(e=>transformed.find(t=>t.id===e.id)||e);}}
+
  let contentFrame=contentTextBox(elements);
- if(contentFrame&&s.textPlacements?.[CONTENT_TEXT_BOX]){const placed=placeText(contentFrame,s.textPlacements[CONTENT_TEXT_BOX]);elements=transformContent(elements,contentFrame,placed);contentFrame=placed;}
+ if(!divider&&contentFrame&&s.textPlacements?.[CONTENT_TEXT_BOX]){const placed=placeText(contentFrame,s.textPlacements[CONTENT_TEXT_BOX]);elements=transformContent(elements,contentFrame,placed);contentFrame=placed;}
  if(hasWrappingImages(s)&&elements.some(e=>e.imageFlow&&e.y+e.h>contentGeometry(p,s).y+contentGeometry(p,s).h+1))warnings.push('Content exceeds available height around the image.');
  for(const layer of s.images||[]){const asset=p.assets[layer.assetId],frame=normalizeImage(layer.placement);elements.push({id:layer.id,kind:'image',src:asset?.data,...frame,imageCrop:frame.crop,imageSize:asset?[asset.width,asset.height]:undefined});}
  for(const box of s.textBoxes||[]){const e=textBoxElement(p,s,box);elements.push(e);if(e.lines!.length*box.size*2*box.lineHeight>e.h+2)warnings.push('Text box overflows. Enlarge the box or reduce its font size.');}

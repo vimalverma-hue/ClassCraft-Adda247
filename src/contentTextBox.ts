@@ -67,6 +67,16 @@ export function readContentEdits(root:HTMLElement,parts:Element[],frame:Element,
   else if(last&&text(node))values.set(last,[...(values.get(last)||[]),text(node)]);
  }
  const known=[...root.querySelectorAll<HTMLElement>('[data-element]')].some(node=>editable.some(e=>e.id===node.dataset.element));
- if(!known&&editable.length===parts.filter(e=>e.editable).length&&!locked.length)return[{element:frame,text:text(root)}];
+ if(!known&&editable.length===parts.filter(e=>e.editable).length&&!locked.length){if(frame.id!==CONTENT_TEXT_BOX)return editable.map((element,i)=>({element,text:i===0?text(root):''}));return[{element:frame,text:text(root)}];}
  return editable.flatMap(element=>{const value=(values.get(element.id)||[]).join('\n');return value===inlineEditingValue(element)?[]:[{element,text:value}];});
+}
+
+/** Keep passage languages independent while MCQs retain their combined box. */
+export function contentTextGroups(elements:Element[]){
+ const divider=elements.find(e=>e.id==='language-divider');
+ const parts=elements.filter(isContentText);
+ if(!divider)return [{id:CONTENT_TEXT_BOX,parts}].filter(g=>g.parts.length);
+ const left=parts.filter(e=>e.x+e.w<=divider.x+2),right=parts.filter(e=>e.x>=divider.x+divider.w-2);
+ const rest=parts.filter(e=>!left.includes(e)&&!right.includes(e));
+ return [{id:CONTENT_TEXT_BOX+'-left',parts:left},{id:CONTENT_TEXT_BOX+'-right',parts:right},{id:CONTENT_TEXT_BOX,parts:rest}].filter(g=>g.parts.length);
 }

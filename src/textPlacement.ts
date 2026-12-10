@@ -1,4 +1,4 @@
-import {contentTextBox,CONTENT_TEXT_BOX,isContentText} from './contentTextBox';
+import {contentTextGroups,contentTextBox,CONTENT_TEXT_BOX,isContentText} from './contentTextBox';
 import type {Element,Project,Slide,TextPlacement,TextFrame} from './model';
 import {measure} from './parser';
 import {fixedSlot} from './classSlides';
@@ -8,14 +8,14 @@ export const canPlaceText=(e:Element)=>e.kind==='text'&&!!e.editable&&!e.textBox
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 /** The handles fit the rendered lines, including bilingual text, rather than unused textbox space. */
 export function textFrame(e:Element):TextFrame{
- if(e.id===CONTENT_TEXT_BOX)return{x:e.x,y:e.y,w:e.w,h:e.h,size:e.size||26};
+ if(e.id.startsWith(CONTENT_TEXT_BOX))return{x:e.x,y:e.y,w:e.w,h:e.h,size:e.size||26};
  const lines=e.lines||(e.text||'').split('\n'),size=e.size||26,justified=e.justifiedLines?.some(Boolean);
  const w=justified?e.w:Math.min(e.w,Math.max(12,...lines.map((line,i)=>measure(line,size,e.font||'Noto Sans Devanagari',e.bold,e)+(i?e.questionInset||0:0)))+4);
  return{x:e.x+(e.w-w)*(e.align==='right'?1:e.align==='center'?.5:0),y:e.y,w,h:Math.max(1,lines.length)*size*2*(e.lineHeight||1.35),size};
 }
 export function placeText(e:Element,value:TextPlacement):Element{
- const origin=e.textOrigin||textFrame(e),limit=Math.min(1920/origin.w,1080/origin.h,120/origin.size),scale=clamp(value.scale,Math.min(limit,8/origin.size),limit);
- const w=origin.w*scale,h=origin.h*scale,x=clamp(origin.x+value.dx,0,1920-w),y=clamp(origin.y+value.dy,0,1080-h);
+ const origin=e.textOrigin||textFrame(e),bounds=e.textBounds||{x:0,y:0,w:1920,h:1080},limit=Math.min(bounds.w/origin.w,bounds.h/origin.h,120/origin.size),scale=clamp(value.scale,Math.min(limit,8/origin.size),limit);
+ const w=origin.w*scale,h=origin.h*scale,x=clamp(origin.x+value.dx,bounds.x,bounds.x+bounds.w-w),y=clamp(origin.y+value.dy,bounds.y,bounds.y+bounds.h-h);
  return{...e,x,y,w,h,questionInset:e.questionInset?e.questionInset/(e.textPlacement?.scale||1)*scale:undefined,size:origin.size*scale,textOrigin:origin,textPlacement:{dx:x-origin.x,dy:y-origin.y,scale}};
 }
 export function dragText(e:Element,mode:'move'|ResizeCorner,dx:number,dy:number):TextPlacement{
@@ -34,8 +34,8 @@ export function placeSlideText(elements:Element[],s:Slide):Element[]{
 }
 export function changeTextPlacement(p:Project,selected:string,all:boolean,id:string,value:TextPlacement|null,resolve:(s:Slide,i:number)=>Element[]):Project{
  const current=p.slides.find(s=>s.id===selected);if(!current)return p;const bulk=all&&!fixedSlot(current);let changed=false;
- const slides=p.slides.map((s,i)=>{if(!(bulk?!fixedSlot(s):s.id===selected)||s.locked)return s;const resolved=resolve(s,i),element=id===CONTENT_TEXT_BOX?contentTextBox(resolved):resolved.find(e=>e.id===id&&canPlaceText(e));if(id===CONTENT_TEXT_BOX&&resolved.some(e=>isContentText(e)&&s.lockedElements.includes(e.editId||e.id)))return s;if(!element||s.lockedElements.includes(element.editId||id)||s.lockedElements.includes(id))return s;
-  const textPlacements={...s.textPlacements};if(value)textPlacements[id]=id===CONTENT_TEXT_BOX?value:placeText(element,value).textPlacement!;else delete textPlacements[id];changed=true;return{...s,textPlacements,manual:true};
+ const slides=p.slides.map((s,i)=>{if(!(bulk?!fixedSlot(s):s.id===selected)||s.locked)return s;const resolved=resolve(s,i),element=id.startsWith(CONTENT_TEXT_BOX)?contentTextBox(contentTextGroups(resolved).find(g=>g.id===id)?.parts||[]):resolved.find(e=>e.id===id&&canPlaceText(e));if(id===CONTENT_TEXT_BOX&&resolved.some(e=>isContentText(e)&&s.lockedElements.includes(e.editId||e.id)))return s;if(!element||s.lockedElements.includes(element.editId||id)||s.lockedElements.includes(id))return s;
+  const textPlacements={...s.textPlacements};if(value)textPlacements[id]=id.startsWith(CONTENT_TEXT_BOX)?value:placeText(element,value).textPlacement!;else delete textPlacements[id];changed=true;return{...s,textPlacements,manual:true};
  });return changed?{...p,slides}:p;
 }
 export function validateTextPlacements(value:unknown){

@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import type {Element,ResolvedSlide} from './model';
-import {contentTextBox,contentTextRows} from './contentTextBox';
+import {contentTextGroups,contentTextBox,contentTextRows} from './contentTextBox';
 import {nativeText} from './nativeText';
 import {EMOJI_FONT} from './emoji';
 
@@ -32,11 +32,11 @@ export function contentTextBody(elements:Element[]){
 export async function writeContentTextBodies(bytes:ArrayBuffer,slides:ResolvedSlide[]){
  const zip=await JSZip.loadAsync(bytes);
  for(const [index,slide] of slides.entries()){
-  const body=contentTextBody(slide.elements);if(!body)continue;
+  const bodies=new Map(contentTextGroups(slide.elements).map(g=>['ClassSlide Content'+(g.id==='slide-content'?'':' '+g.id),contentTextBody(g.parts)]));if(!bodies.size)continue;
   const path=`ppt/slides/slide${index+1}.xml`,file=zip.file(path);if(!file)throw Error('Missing content slide.');
   const xml=await file.async('string');let found=false;
   const result=xml.replace(/<p:sp\b[^>]*>[\s\S]*?<\/p:sp>/g,shape=>{
-   if(!shape.includes('name="ClassSlide Content"'))return shape;found=true;
+   const name=/name="([^"]+)"/.exec(shape)?.[1],body=bodies.get(name||'');if(!body)return shape;found=true;
    return shape.replace(/<p:txBody>[\s\S]*?<\/p:txBody>/,body);
   });
   if(!found)throw Error('The editable content box was not created.');zip.file(path,result);
