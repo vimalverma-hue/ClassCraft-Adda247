@@ -24,7 +24,7 @@ jobs:
           from pathlib import Path, PurePosixPath
           import hashlib, json, zipfile
           archive = Path('ClassCraft-Adda247-Vercel.zip')
-          expected = '3450913748b78f76eb74c9186526057176367d5f658362d5b2cd13bc099870d3'
+          expected = '4e32a6048f567bc8a2b7481edb384573a75fd52eccf71c35394350d49e102200'
           assert hashlib.sha256(archive.read_bytes()).hexdigest() == expected, 'Source archive checksum mismatch'
           root = Path.cwd().resolve()
           prefix = 'ClassCraft-Adda247-Vercel/'
@@ -32,7 +32,7 @@ jobs:
           allowed_dirs = ('src/','tests/','api/','licenses/','public/fonts/','public/templates/')
           with zipfile.ZipFile(archive) as z:
               manifest = json.loads(z.read(prefix + 'source-manifest.json'))
-              assert len(manifest) == 280, 'Unexpected source file count'
+              assert len(manifest) == 285, 'Unexpected source file count'
               assert set(z.namelist()) == {prefix + p for p in manifest} | {prefix + 'source-manifest.json'}, 'Unexpected archive entries'
               for name, digest in manifest.items():
                   parts = PurePosixPath(name)
@@ -44,7 +44,7 @@ jobs:
                   assert hashlib.sha256(data).hexdigest() == digest, 'Source file checksum mismatch'
                   destination.parent.mkdir(parents=True, exist_ok=True)
                   destination.write_bytes(data)
-          print('Restored 280 verified source files; deployment configuration preserved.')
+          print('Restored 285 verified source files; deployment configuration preserved.')
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24.16.0'
@@ -64,7 +64,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add src tests api licenses public/fonts public/templates scripts/sync-readers.mjs scripts/compress-large-wasm.mjs .gitignore .vercelignore .npmrc .env.example README.md VERIFICATION.txt package.json package-lock.json tsconfig.json vite.config.ts vercel.json index.html
           if ! git diff --cached --quiet; then
-            git commit -m 'Fix translation references and new-content typography defaults'
+            git commit -m 'Unify editable slide content and support 100 MB document imports'
             git push origin HEAD:main
           fi
           echo "Verified source commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
